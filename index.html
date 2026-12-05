@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterword: hard-mode review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm coach going over a finished game, precise and never smug.
+   IDEA: the annotated scoresheet a chess player gets after a match, with marks like ! ?! ?? in the margin, kept in a season's logbook.
+   PICTURE: your own board, large, each row annotated, beside the line perfect play would have taken; a month calendar as the logbook.
+   COLOUR and TYPE: the tiles' own green, amber and slate on clean white (charcoal at night); Archivo 800 for tiles and figures, Inter for prose.
+   LAYOUT: calendar and entry sheet on the left, the day's analysis on the right; stacked on narrow screens. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f7f5,#111315);--card:light-dark(#ffffff,#1a1d20);--ink:light-dark(#15181b,#eceff1);
+  --muted:light-dark(#5d646c,#9aa3ab);--line:light-dark(#dfe3e6,#2c3136);
+  --g:light-dark(#3d8c57,#4a9d63);--y:light-dark(#cf9f22,#c39522);--x:light-dark(#7c838c,#3d434a);
+  --bad:light-dark(#c4402f,#ec6a58);--ok:light-dark(#2f7d4a,#62c084);--mid:light-dark(#a8731a,#e0b24c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig,.tile,.nag{font-family:Archivo,Inter,system-ui,sans-serif}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+header.band{padding-bottom:8px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0;font-weight:800}
+.lede{max-width:62ch;margin:0;color:var(--muted)}
+.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);max-width:1240px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.side{display:grid;gap:16px}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.calhead button{min-width:44px;padding:0;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid .wd{font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding-bottom:2px}
+.day{position:relative;min-height:44px;padding:4px 0 0;border-radius:8px;border:1px solid transparent;background:var(--bg);font:600 14px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px}
+.day:disabled{background:transparent;opacity:.35}
+.day.today{border-color:var(--y)}
+.day.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.day .sc{font:800 11px Archivo,sans-serif;color:#fff;background:var(--g);border-radius:4px;padding:0 5px;line-height:16px}
+.day .sc.x{background:var(--bad)}
+.day .lk{width:11px;height:11px;color:var(--muted)}
+.hist{font-size:14px;color:var(--muted);margin:12px 0 0}
+label{display:block;font-weight:600;margin:0 0 6px}
+.hint{font-size:14px;color:var(--muted);margin:4px 0 14px}
+input,textarea{width:100%;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;text-transform:uppercase;letter-spacing:.08em}
+textarea{resize:vertical;min-height:140px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--g);border-color:var(--g);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.msg{font-size:14px;margin:12px 0 0;min-height:1.5em}
+.msg.err{color:var(--bad)}
+.daytitle{margin-bottom:12px}
+.daytitle small{display:block;font:400 14px Inter,sans-serif;color:var(--muted);margin-top:2px}
+.lock{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.lock svg{flex:none;margin-top:2px}
+.mini{display:grid;gap:4px;margin:4px 0 0}
+.mini .tiles,.line .tiles{gap:3px}.mini .tile,.line .tile{width:28px;height:28px;font-size:14px;border-radius:4px}
+.tiles{display:flex;gap:6px}
+.tile{width:clamp(44px,8vw,58px);aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:clamp(22px,3.6vw,30px);color:#fff;border-radius:6px;text-transform:uppercase;background:var(--x)}
+.tile.g{background:var(--g)}.tile.y{background:var(--y)}.tile.e{background:transparent;border:2px solid var(--line)}
+.status{font-size:14px;color:var(--muted);min-height:1.5em;margin:0 0 12px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:0;background:var(--g);transition:width .2s}
+.perfect{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:24px}
+.perfect p{margin:4px 0 12px}
+.line{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.line figure{margin:0;display:grid;gap:3px}
+.line figcaption{font-size:12px;color:var(--muted)}
+.summary{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:center;margin-bottom:28px}
+@media(max-width:600px){.summary{grid-template-columns:minmax(0,1fr)}}
+.fig{font-size:clamp(40px,6vw,56px);font-weight:800;line-height:1}
+.fig small{display:block;font:600 14px Inter,sans-serif;color:var(--muted);margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{border-left:3px solid var(--line);padding-left:12px}
+.stat b{display:block;font:800 22px Archivo,sans-serif;white-space:nowrap}
+.stat span{font-size:14px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 20px}
+.step{display:grid;gap:10px;padding:20px 0;border-top:1px solid var(--line)}
+.left{display:flex;gap:12px;align-items:center}
+.facts{padding-left:68px;max-width:680px}
+@media(max-width:600px){.facts{padding-left:0}}
+.nag{width:56px;font-size:26px;font-weight:800;text-align:center}
+.nag small{display:block;font:600 12px Inter,sans-serif;color:var(--muted)}
+.n-best{color:var(--ok)}.n-good{color:var(--ok)}.n-ok{color:var(--ink)}.n-inacc{color:var(--mid)}.n-bad{color:var(--bad)}
+.verdict{margin:0 0 4px}
+.facts p{margin:0 0 4px}
+.sub{font-size:14px;color:var(--muted)}
+.opt{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.opt p{margin:0 0 8px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;vertical-align:1px}
+.tag.lucky{border-color:var(--ok);color:var(--ok)}.tag.unlucky{border-color:var(--bad);color:var(--bad)}.tag.warn{border-color:var(--mid);color:var(--mid)}
+.strip{display:flex;align-items:flex-end;gap:1px;height:44px;margin:10px 0 2px;max-width:560px}
+.strip i{flex:1 1 0;background:var(--x);opacity:.55;border-radius:1px 1px 0 0;min-height:2px}
+.strip i.me{background:var(--y);opacity:1}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:14px;font-weight:600;min-height:32px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;max-width:560px;font-size:14px;margin:6px 0 10px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.you td{font-weight:600}
+.failt{color:var(--bad)}
+.scroll{overflow-x:auto}
+.words{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);overflow-wrap:anywhere}
+.empty{color:var(--muted);border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center}
+.play{display:grid;justify-items:center;gap:6px;margin-bottom:24px}
+.board{display:grid;gap:6px}
+.tile.cur{background:transparent;border:2px solid var(--muted);color:var(--ink)}
+.board .now .tile.e{border-color:var(--muted)}
+.kb{display:grid;gap:6px;width:100%;max-width:520px}
+.kb div{display:flex;gap:5px;justify-content:center}
+.kb button{flex:1 1 0;min-width:0;min-height:54px;padding:0;font:700 15px Inter,sans-serif;text-transform:uppercase;background:light-dark(#d9dde1,#4b5157);border:0;border-radius:6px}
+.kb button.wide{flex:1.6 1 0;font-size:13px}
+.kb button.g{background:var(--g);color:#fff}.kb button.y{background:var(--y);color:#fff}.kb button.x{background:var(--x);color:#fff;opacity:.7}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:no-preference){.flip .tile{animation:flip .45s ease both}.flip .tile:nth-child(2){animation-delay:.08s}.flip .tile:nth-child(3){animation-delay:.16s}.flip .tile:nth-child(4){animation-delay:.24s}.flip .tile:nth-child(5){animation-delay:.32s}
+  @keyframes flip{0%{transform:rotateX(90deg)}100%{transform:none}}}
+footer{font-size:14px;color:var(--muted);max-width:1240px}
+footer a{color:inherit}
+@media(prefers-reduced-motion:no-preference){.step{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Afterword</h1>
+  <p class="lede">A hard-mode Wordle coach for after you've played. Pick a day, replay your game guess by guess, then see each move scored and how perfect play would have solved it. No hints until the game is over.</p>
+</header>
+
+<main class="band" style="padding-top:16px">
+<div class="wrap">
+  <div class="side">
+    <section class="sheet" aria-label="Calendar">
+      <div class="calhead">
+        <button type="button" id="prevM" aria-label="Previous month">‹</button>
+        <h2 id="month">&nbsp;</h2>
+        <button type="button" id="nextM" aria-label="Next month">›</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="hist" id="hist"></p>
+    </section>
+
+    <form class="sheet" id="form" autocomplete="off">
+      <h2 class="daytitle" id="dayTitle">&nbsp;</h2>
+      <div id="ansKnown" hidden>
+        <p class="hint" style="margin-top:0">Answer, from the New York Times archive</p>
+        <div class="mini" id="ansTiles"></div>
+        <button type="button" id="reveal" style="margin-top:6px">Reveal answer and perfect play</button>
+      </div>
+      <div id="ansAsk">
+        <label for="ans">The answer</label>
+        <input id="ans" maxlength="5" spellcheck="false" autocapitalize="characters" aria-describedby="ansHint">
+        <p class="hint" id="ansHint">Enter it to unlock the board. Nothing is analysed until your game is finished.</p>
+      </div>
+      <p class="hint" id="playHint">Replay your game on the board: type your guesses one at a time and watch each one reveal. Hard-mode rules apply.</p>
+      <div class="btns" style="margin-top:0">
+        <button type="button" id="undo">Undo last guess</button>
+        <button type="button" id="clr">Start over</button>
+      </div>
+      <div class="lock" id="lockNote">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span>No hints mid-game. The coaching and perfect play only appear once the game is finished.</span>
+      </div>
+    </form>
+  </div>
+
+  <section aria-live="polite">
+    <p class="status" id="status">Loading word lists…</p>
+    <div class="bar" id="bar" hidden><i></i></div>
+    <div id="play" class="play" hidden>
+      <div class="board" id="board" aria-label="Board"></div>
+      <p class="msg" id="msg" role="status"></p>
+      <div class="kb" id="kb" aria-label="Keyboard"></div>
+    </div>
+    <div id="out"></div>
+  </section>
+</div>
+</main>
+
+<footer class="band">
+  Solver data from <a href="https://github.com/Ballpark-Figures/wordle">Ballpark-Figures/wordle</a>: the 2,315-word answer list, 12,972 allowed guesses, and its exact hard-mode results (expected guesses for every opener and the optimal decision tree from each one). Daily answers from the New York Times puzzle archive, <span id="range">up to yesterday</span>. Values marked “exact” come from the trees; values marked “≈” come from a look-ahead search in your browser. Hard mode here means greens must stay in place and every revealed letter must be reused, as often as it was revealed. Your games are saved in this browser only.
+</footer>
+
+<script id="wsrc" type="text/plain">
+let NW=0,L,LC,ANS,A,NA=0,PAT=null,patKey='',WIDX=new Map();
+const ALLG=242,EST=new Float64Array(2400),memo=new Map(),legalCache=new Map(),CAND=new Uint8Array(13000);
+for(let c=1;c<2400;c++){EST[c]=c===1?1:c===2?3:c*Math.max((2*c-1)/c,1.8+0.26*(Math.log(c)-1.1))}
+onmessage=e=>{const m=e.data;
+  if(m.type==='init'){const w=m.words;NW=w.length/5;L=new Uint8Array(NW*5);LC=new Uint8Array(NW*26);
+    for(let i=0;i<w.length;i++){const c=w.charCodeAt(i)-97;L[i]=c;LC[((i/5)|0)*26+c]++}for(let i=0;i<NW;i++)WIDX.set(w.substr(i*5,5),i);ANS=m.answers;postMessage({type:'ready'})}
+  else if(m.type==='game'){try{runGame(m)}catch(err){postMessage({type:'error',id:m.id,msg:String(err&&err.message||err)})}}};
+function buildPAT(list){const key=list.length+':'+list[list.length-1];if(key===patKey)return;
+  A=list;NA=list.length;PAT=new Uint8Array(NW*NA);const cnt=new Int8Array(26),t=new Uint8Array(5);
+  for(let g=0;g<NW;g++){const gb=g*5,row=g*NA;
+    for(let a=0;a<NA;a++){const ab=A[a]*5;let code=0,i;
+      for(i=0;i<5;i++){const gl=L[gb+i],al=L[ab+i];if(gl===al)t[i]=2;else{t[i]=0;cnt[al]++}}
+      for(i=0;i<5;i++){if(t[i]===0){const gl=L[gb+i];if(cnt[gl]>0){t[i]=1;cnt[gl]--}}}
+      for(i=0;i<5;i++){cnt[L[ab+i]]=0;code=code*3+t[i]}
+      PAT[row+a]=code}
+    if(g%400===0)postMessage({type:'prog',what:'Building the pattern table',f:g/NW})}
+  patKey=key;memo.clear();legalCache.clear()}
+function emptyC(){return{pin:[-1,-1,-1,-1,-1],min:new Array(26).fill(0),key:'-'}}
+function tilesOf(code){const t=[0,0,0,0,0];for(let i=4;i>=0;i--){t[i]=code%3;code=(code/3)|0}return t}
+function update(C,g,code){const t=tilesOf(code),pin=C.pin.slice(),min=C.min.slice(),c=new Array(26).fill(0);
+  for(let i=0;i<5;i++){const l=L[g*5+i];if(t[i]===2)pin[i]=l;if(t[i]>0)c[l]++}
+  for(let l=0;l<26;l++)if(c[l]>min[l])min[l]=c[l];
+  return{pin,min,key:pin.join(',')+'|'+min.join('')}}
+function isLegal(g,C){for(let i=0;i<5;i++)if(C.pin[i]>=0&&L[g*5+i]!==C.pin[i])return false;
+  for(let l=0;l<26;l++)if(C.min[l]&&LC[g*26+l]<C.min[l])return false;return true}
+function legalOf(C){let r=legalCache.get(C.key);if(r)return r;const out=[];for(let g=0;g<NW;g++)if(isLegal(g,C))out.push(g);
+  r=Int32Array.from(out);legalCache.set(C.key,r);return r}
+function group(g,S){const n=S.length,base=g*NA,cnt=new Int32Array(243),codes=new Uint8Array(n);
+  for(let j=0;j<n;j++){const p=PAT[base+S[j]];codes[j]=p;cnt[p]++}
+  const ps=[];for(let p=0;p<243;p++)if(cnt[p])ps.push(p);
+  const off=new Int32Array(243);let o=0;for(const p of ps){off[p]=o;o+=cnt[p]}
+  const flat=new Int32Array(n),pos=off.slice();for(let j=0;j<n;j++)flat[pos[codes[j]]++]=S[j];
+  return ps.map(p=>({p,S:flat.subarray(off[p],off[p]+cnt[p])}))}
+const tcnt=new Int32Array(243),touch=new Int32Array(243);
+function topK(S,legal,K,forced){const n=S.length;for(let j=0;j<n;j++)CAND[A[S[j]]]=1;const top=[];
+  for(let x=0;x<legal.length;x++){const g=legal[x],base=g*NA;let tn=0;
+    for(let j=0;j<n;j++){const p=PAT[base+S[j]];if(tcnt[p]++===0)touch[tn++]=p}
+    let h=n,maxc=0;for(let t=0;t<tn;t++){const p=touch[t],c=tcnt[p];tcnt[p]=0;if(c>maxc)maxc=c;if(p!==ALLG)h+=EST[c]}
+    if(maxc===n&&!CAND[g])continue;
+    if(CAND[g])h-=1e-6;
+    if(top.length<K||h<top[top.length-1].h){top.push({g,h});top.sort((a,b)=>a.h-b.h);if(top.length>K)top.pop()}}
+  for(let j=0;j<n;j++)CAND[A[S[j]]]=0;
+  if(forced)for(const g of forced)if(g>=0&&!top.some(t=>t.g===g))top.push({g,h:Infinity});
+  return top}
+function evalGuess(g,S,C,lvl,bound){const n=S.length,bs=group(g,S).filter(b=>b.p!==ALLG).sort((a,b)=>b.S.length-a.S.length);
+  let acc=n,worst=1,approx=false;for(const b of bs)acc+=2*b.S.length-1;
+  for(const b of bs){const c=b.S.length,r=solve(b.S,update(C,g,b.p),lvl+1);acc+=r.sum-(2*c-1);
+    if(acc>bound)return null;if(1+r.worst>worst)worst=1+r.worst;if(r.approx)approx=true}
+  return{sum:acc,worst,approx}}
+function solve(S,C,lvl){const n=S.length;
+  if(n===1)return{sum:1,worst:1};if(n===2)return{sum:3,worst:2};
+  if(lvl>=3&&n>20)return{sum:EST[n],worst:2+Math.ceil(Math.log(n)/Math.log(5)),approx:true};
+  const key=C.key+'#'+S.join(',');const hit=memo.get(key);if(hit)return hit;
+  const K=lvl<=1?(n>100?5:n>40?8:12):lvl===2?(n>40?4:6):3;let best=null;
+  for(const t of topK(S,legalOf(C),K)){const r=evalGuess(t.g,S,C,lvl,best?best.sum:Infinity);
+    if(r&&(!best||r.sum<best.sum||(r.sum===best.sum&&r.worst<best.worst)))best=r}
+  if(!best)best={sum:EST[n],worst:n,approx:true};
+  if(memo.size>400000)memo.clear();memo.set(key,best);return best}
+function rankAt(S,C,forced){const n=S.length,top=topK(S,legalOf(C),n>150?16:30,forced),rank=[];
+  for(const t of top){const r=evalGuess(t.g,S,C,0,Infinity);rank.push({g:t.g,sum:r.sum,worst:r.worst,approx:r.approx,cand:Array.from(S).some(s=>A[s]===t.g)})}
+  return rank.sort((a,b)=>a.sum-b.sum||a.worst-b.worst||b.cand-a.cand)}
+function bestAt(S,C,node){if(S.length<=2)return{g:A[S[0]],exact:true};if(node)return{g:node.gi,exact:true};return{g:rankAt(S,C)[0].g,exact:false}}
+function line(S,C,node,ansPos,first){const out=[];
+  for(let i=0;i<8;i++){const b=i===0&&first?first:bestAt(S,C,node),g=b.g,p=PAT[g*NA+ansPos];out.push({g,p,exact:b.exact});
+    if(p===ALLG)break;
+    node=node&&node.gi===g&&node.kids?node.kids.get(p)||null:null;
+    S=Int32Array.from(group(g,S).find(x=>x.p===p).S);C=update(C,g,p)}
+  return out}
+function parseTree(s){let i=0;function node(){const g=s.substr(i,5);i+=5;let kids=null;
+  if(s[i]==='('){i++;kids=new Map();while(s[i]!==')'){const p=parseInt(s.substr(i,2),16);i+=2;kids.set(p,node())}i++}
+  return{g,kids}}return node()}
+function treeVal(node,S){const n=S.length;if(n===1)return{sum:1,worst:1};if(n===2)return{sum:3,worst:2};if(!node)return null;
+  let sum=n,worst=1;for(const b of group(node.gi,S)){if(b.p===ALLG)continue;const r=treeVal(node.kids&&node.kids.get(b.p),b.S);
+    if(!r)return null;sum+=r.sum;if(1+r.worst>worst)worst=1+r.worst}return{sum,worst}}
+function indexTree(node,idx){node.gi=idx.get(node.g);if(node.kids)for(const k of node.kids.values())indexTree(k,idx)}
+function loadTree(s){if(!s)return null;const n=parseTree(s);indexTree(n,WIDX);return n}
+function runGame(m){const id=m.id,list=Array.from(ANS);if(m.extra>=0)list.push(m.extra);buildPAT(list);
+  let node=loadTree(m.tree),onTree=!!node,S=new Int32Array(NA).map((_,i)=>i),C=emptyC();const ansPos=A.indexOf(m.ans);
+  const bestRoot=loadTree(m.bestTree);
+  postMessage({type:'prog',id,what:'Working out perfect play',f:0});
+  postMessage({type:'perfect',id,line:line(S,C,bestRoot,ansPos)});
+  for(let k=0;k<m.guesses.length;k++){const g=m.guesses[k],n=S.length,pm=PAT[g*NA+ansPos];
+    postMessage({type:'prog',id,what:'Analysing guess '+(k+1),f:k/m.guesses.length});
+    const bs=group(g,S),sizes=bs.map(b=>b.p===ALLG?0:b.S.length).filter(Boolean).sort((a,b)=>b-a);
+    const mine=pm===ALLG?0:bs.find(b=>b.p===pm).S.length,typical=bs.reduce((s,b)=>s+(b.p===ALLG?0:b.S.length*b.S.length),0)/n;
+    const out={type:'step',id,k,n,legalN:legalOf(C).length,userLegal:isLegal(g,C),pattern:pm,mine,typical,sizes:sizes.slice(0,140),groups:sizes.length,
+      cands:n<=60?Array.from(S,s=>A[s]):null};
+    if(k>0){let exact=null;
+      if(n<=2){const inS=Array.from(S,s=>A[s]);exact={g:inS.includes(g)?g:inS[0],sum:n===1?1:3,worst:n}}
+      else if(onTree&&node){const v=treeVal(node,S);if(v)exact={g:node.gi,sum:v.sum,worst:v.worst}}
+      const forced=[g];if(exact)forced.push(exact.g);
+      const rank=rankAt(S,C,forced);out.rank=rank;out.exact=exact;
+      out.line=line(S,C,onTree?node:null,ansPos,exact?{g:exact.g,exact:true}:{g:rank[0].g,exact:false})}
+    postMessage(out);
+    if(pm===ALLG)break;
+    if(onTree){if(k===0||(node&&node.gi===g))node=node&&node.kids?node.kids.get(pm)||null:null;else if(n>2)onTree=false}
+    S=Int32Array.from(bs.find(b=>b.p===pm).S);C=update(C,g,pm)}
+  postMessage({type:'done',id})}
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ALLG=242,MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+let words=[],idx=new Map(),tot=null,answers=null,ansSet=null,worker=null,ready=false,busy=false,treeText={},game=null,steps=[],perfect=null;
+let daily=new Map(),firstDay='2021-06-19',lastDay='',sel='',view=null,store={},runId=0,queued=false,cur='',flipRow=-1;
+const fmt=(x,d=2)=>x.toFixed(d),cap=w=>w.toUpperCase(),num=n=>n.toLocaleString('en');
+const pad=n=>String(n).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const TODAY=ds(new Date());
+const longDate=s=>{const d=parseD(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()};
+function pat(g,a){const t=[0,0,0,0,0],c={};for(let i=0;i<5;i++){if(g[i]===a[i])t[i]=2;else c[a[i]]=(c[a[i]]||0)+1}
+  for(let i=0;i<5;i++)if(t[i]===0&&c[g[i]]>0){t[i]=1;c[g[i]]--}return t.reduce((s,x)=>s*3+x,0)}
+function tiles(code){const t=[];for(let i=0;i<5;i++){t.unshift(code%3);code=Math.floor(code/3)}return t}
+function rowHTML(w,code){const t=code==null?null:tiles(code);
+  return '<div class="tiles" aria-label="'+(w.trim()?cap(w):'empty row')+'">'+[...w.padEnd(5,' ')].map((ch,i)=>'<span class="tile '+(t?['x','y','g'][t[i]]:(ch.trim()?'cur':'e'))+'">'+(ch.trim()?ch:'')+'</span>').join('')+'</div>'}
+function lineHTML(ln,k0){return '<div class="line">'+ln.map((x,i)=>'<figure>'+rowHTML(words[x.g],x.p)+'<figcaption>Guess '+(k0+i+1)+'</figcaption></figure>').join('')+'</div>'}
+async function getText(url,label){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(label)$('#status').textContent=label+' '+(got/1048576).toFixed(1)+' MB'}
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer())}
+async function treeFor(w){const l=w[0];try{if(!treeText[l])treeText[l]=await getText('trees/'+l+'.txt','Loading optimal trees ('+l.toUpperCase()+')…');
+  const t='\n'+treeText[l],at=t.indexOf('\n'+w+'(');if(at<0)return null;const end=t.indexOf('\n',at+1);return t.slice(at+1,end<0?undefined:end).trim()}catch(e){console.warn(e);return null}}
+function save(){try{localStorage.setItem('afterword.v3',JSON.stringify({games:store,sel}))}catch(e){}}
+const known=d=>d<TODAY?daily.get(d):null;
+const rec=d=>store[d]||(store[d]={g:[]});
+function answerFor(d){const k=known(d);if(k)return k.w;const a=(rec(d).a||'').trim().toLowerCase();return a.length===5&&idx.has(a)?a:''}
+function finished(d){const a=answerFor(d),g=rec(d).g;return!!a&&g.length>0&&(g[g.length-1]===a||g.length>=6)}
+function hardErr(gs,a,w){const ord=['1st','2nd','3rd','4th','5th'];
+  for(const p of gs){const t=tiles(pat(p,a));for(let i=0;i<5;i++)if(t[i]===2&&w[i]!==p[i])return ord[i]+' letter must be '+cap(p[i])}
+  for(const p of gs){const t=tiles(pat(p,a)),need={};for(let i=0;i<5;i++)if(t[i])need[p[i]]=(need[p[i]]||0)+1;
+    for(const l in need){const have=[...w].filter(c=>c===l).length;if(have<need[l])return'Guess must contain '+(need[l]>1?need[l]+' '+cap(l)+'s':cap(l))}}
+  return''}
+function msg(t){$('#msg').textContent=t}
+function renderPlay(){const a=answerFor(sel),r=rec(sel),on=!!a&&!finished(sel);$('#play').hidden=!on;$('#playHint').hidden=!on;if(!on)return;
+  let h='';for(let i=0;i<6;i++){const w=r.g[i];
+    h+=w?'<div'+(i===flipRow?' class="flip"':'')+'>'+rowHTML(w,pat(w,a))+'</div>':i===r.g.length?'<div class="now" id="nowRow">'+rowHTML(cur,null)+'</div>':'<div>'+rowHTML('',null)+'</div>'}
+  $('#board').innerHTML=h;flipRow=-1;
+  const st={};for(const w of r.g){const t=tiles(pat(w,a));for(let i=0;i<5;i++)st[w[i]]=Math.max(st[w[i]]??-1,t[i])}
+  const key=k=>'<button type="button" data-k="'+k+'"'+(st[k]!=null?' class="'+['x','y','g'][st[k]]+'"':'')+'>'+k+'</button>';
+  $('#kb').innerHTML=['qwertyuiop','asdfghjkl','+zxcvbnm-'].map(row=>'<div>'+[...row].map(k=>k==='+'?'<button type="button" class="wide" data-k="enter">Enter</button>':k==='-'?'<button type="button" class="wide" data-k="back" aria-label="Backspace">⌫</button>':key(k)).join('')+'</div>').join('')}
+function press(k){if($('#play').hidden)return;const r=rec(sel),a=answerFor(sel);
+  if(k==='enter'){let e=cur.length<5?'Not enough letters':!idx.has(cur)?cap(cur)+' isn\'t in the word list':hardErr(r.g,a,cur);
+    if(e){msg(e);const n=$('#nowRow');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake')}return}
+    r.g.push(cur);cur='';flipRow=r.g.length-1;msg('');save();
+    if(finished(sel)){r.done=true;r.score=r.g[r.g.length-1]===a?r.g.length:0;save();calendar();show()}else renderPlay()}
+  else if(k==='back'){cur=cur.slice(0,-1);renderPlay()}
+  else if(/^[a-z]$/.test(k)&&cur.length<5){cur+=k;renderPlay()}}
+function calendar(){if(!view)return;const[y,m]=view,first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
+  $('#month').textContent=MONTHS[m]+' '+y;
+  $('#prevM').disabled=ds(first)<=firstDay.slice(0,8)+'01';$('#nextM').disabled=ds(new Date(y,m+1,1))>TODAY;
+  let h=['S','M','T','W','T','F','S'].map(d=>'<span class="wd" aria-hidden="true">'+d+'</span>').join('');
+  for(let i=0;i<first.getDay();i++)h+='<span></span>';
+  for(let d=1;d<=days;d++){const s=y+'-'+pad(m+1)+'-'+pad(d),k=known(s),r=store[s],off=s<firstDay||s>TODAY;
+    let badge='';if(r&&r.done)badge='<span class="sc'+(r.score?'':' x')+'">'+(r.score||'X')+'</span>';else if(!k&&!off)badge=LOCK;
+    const lab=longDate(s)+(k?', Wordle '+k.id:'')+(r&&r.done?', played, '+(r.score?r.score+' of 6':'not solved'):'')+(s===TODAY?', today':'');
+    h+='<button type="button" class="day'+(s===TODAY?' today':'')+(s===sel?' sel':'')+'" data-d="'+s+'"'+(off?' disabled':'')+' aria-label="'+lab+'"'+(s===sel?' aria-current="date"':'')+'>'+d+badge+'</button>'}
+  $('#grid').innerHTML=h;
+  const done=Object.values(store).filter(r=>r.done),solved=done.filter(r=>r.score);
+  $('#hist').textContent=done.length?done.length+' game'+(done.length>1?'s':'')+' played · '+solved.length+' solved'+(solved.length?' · average '+fmt(solved.reduce((t,r)=>t+r.score,0)/solved.length)+' guesses':''):'Days you play get your score here.'}
+function select(d){sel=d;cur='';msg('');const dt=parseD(d);view=[dt.getFullYear(),dt.getMonth()];save();calendar();
+  const k=known(d);
+  $('#dayTitle').innerHTML=(k?'Wordle '+k.id:d===TODAY?'Today':'Wordle')+'<small>'+longDate(d)+'</small>';
+  $('#ansKnown').hidden=!k;$('#ansAsk').hidden=!!k;if(!k)$('#ans').value=rec(d).a||'';
+  show()}
+async function show(){const a=answerFor(sel),k=known(sel),r=rec(sel),fin=finished(sel),rev=!!k&&(r.revealed||fin);
+  renderPlay();
+  if(k){$('#ansTiles').innerHTML=rev?rowHTML(k.w,ALLG):rowHTML('',null);$('#reveal').hidden=rev}
+  const stop=html=>{runId++;game=null;$('#bar').hidden=true;$('#status').textContent='';$('#out').innerHTML=html};
+  if(!a)return stop('<div class="empty">'+(sel===TODAY?'Today stays locked: no hints while you play. Once you\'ve finished, enter the answer on the left, replay your guesses on the board, and the review unlocks.':'This day isn\'t in the archive bundled with the page. Enter its answer on the left to replay and review it.')+'</div>');
+  if(!fin&&!rev)return stop(r.g.length?'':'<p class="note">'+(k?'The answer is hidden. Replay your game on the board above, or reveal the answer to see perfect play.':'Replay your game on the board above. The review appears when you finish.')+'</p>');
+  if(!ready){$('#status').textContent='Starting the solver…';return}
+  if(busy){queued=true;return}
+  const g2=fin?r.g.slice():[];busy=true;const id=++runId;
+  const off=!ansSet.has(a),order=[...tot.keys()].filter(i=>tot[i]>0).sort((x,y)=>tot[x]-tot[y]);
+  game={id,a,gs:g2,off,minTot:tot[order[0]],best:words[order[0]],topOpen:order.slice(0,5).map(i=>words[i]),rank:g2.length?1+order.filter(i=>tot[i]<tot[idx.get(g2[0])]).length:0};
+  steps=[];perfect=null;$('#out').innerHTML='';$('#bar').hidden=false;
+  const bestTree=off?null:await treeFor(game.best),tree=off||!g2.length?null:await treeFor(g2[0]);
+  if(id!==runId){busy=false;if(queued){queued=false;show()}return}
+  $('#status').textContent='Analysing…';
+  worker.postMessage({type:'game',id,ans:idx.get(a),extra:off?idx.get(a):-1,guesses:g2.map(w=>idx.get(w)),tree,bestTree})}
+function nag(d){if(d<1e-9)return['!!','Best','n-best'];if(d<0.05)return['!','Excellent','n-good'];if(d<0.15)return['','Good','n-ok'];
+  if(d<0.35)return['?!','Inaccuracy','n-inacc'];if(d<0.75)return['?','Mistake','n-bad'];return['??','Blunder','n-bad']}
+function luck(s){if(!s.mine)return'';const r=s.mine/s.typical;
+  return r<=0.6?' <span class="tag lucky">lucky</span>':r>=1.6?' <span class="tag unlucky">unlucky</span>':''}
+function optHTML(s){if(!s.line)return'';const ln=s.line,k=s.k,played=game.gs.slice(k),ex=ln.every(x=>x.exact);
+  if(words[ln[0].g]===played[0])return'';
+  const fin=k+ln.length,solved=game.gs[game.gs.length-1]===game.a;
+  return '<div class="opt"><p class="sub"><b>Optimal from here'+(ex?'':' (≈ search)')+'</b>: solved on guess '+fin+(solved&&fin<game.gs.length?', '+(game.gs.length-fin)+' sooner than you':'')+'. It doesn\'t know the answer; it plays the best guess for each position.</p>'+lineHTML(ln,k)+'</div>'}
+function stepView(s){const g=game.gs[s.k],n=s.n,k=s.k;let you,best,bestW,exactB,youApprox,rows;
+  if(k===0){you=tot[idx.get(g)]/2315;best=game.minTot/2315;bestW=game.best;exactB=!game.off;youApprox=game.off;
+    rows=game.topOpen.map(w=>({w,avg:tot[idx.get(w)]/2315,worst:null,ex:true}));
+    if(!rows.some(r=>r.w===g))rows.push({w:g,avg:you,worst:null,ex:true});}
+  else{const r=s.rank,mine=r.find(x=>words[x.g]===g);
+    if(s.exact){best=s.exact.sum/n;bestW=words[s.exact.g];exactB=true}else{best=r[0].sum/n;bestW=words[r[0].g];exactB=false}
+    if(s.exact&&words[s.exact.g]===g){you=best;youApprox=false}else{you=Math.max(mine.sum/n,best);youApprox=true}
+    rows=r.slice(0,6).map(x=>({w:words[x.g],avg:Math.max(x.sum/n,s.exact?best:0),worst:x.worst,ex:false,cand:x.cand}));
+    if(s.exact&&!rows.some(x=>x.w===bestW))rows.unshift({w:bestW,avg:best,worst:s.exact.worst,ex:true});
+    rows=rows.map(x=>x.w===bestW&&exactB?{...x,avg:best,ex:true,worst:s.exact.worst}:x).sort((a,b)=>a.avg-b.avg);
+    if(!rows.some(x=>x.w===g))rows.push({w:g,avg:you,worst:mine.worst,ex:false,cand:mine.cand})}
+  const yr=rows.find(x=>x.w===g),yourWorst=yr&&yr.worst?k+yr.worst:0;
+  const same=g===bestW,d=same?0:Math.max(0,you-best),[mark,word,cls]=nag(d);s.d=d;
+  const ap=x=>x?'≈':'',dp=k===0?3:2,B='<b>'+word+'</b>. '+cap(g),bestNum=ap(!exactB)+fmt(k+best,dp),exTag=exactB?' (exact)':'',bestTxt=bestNum+exTag;
+  const verdict=same?B+(exactB?' is the optimal play here: ':' is the best play the search found: ')+bestNum+' guesses expected in total'+exTag+'.'
+    :d<1e-9?B+' ties for best with '+cap(bestW)+': '+bestNum+' guesses expected in total'+exTag+'.'
+    :B+' leads to '+ap(youApprox)+fmt(k+you,dp)+' guesses expected in total. Best was '+cap(bestW)+' at '+bestTxt+'.';
+  const max=s.sizes[0]||1,meI=s.sizes.indexOf(s.mine);
+  const strip=s.sizes.map((c,i)=>'<i'+(i===meI?' class="me"':'')+' style="height:'+Math.max(4,100*c/max)+'%"></i>').join('');
+  const after=s.mine?'<b>'+num(s.mine)+'</b> left (typical for this guess: '+fmt(s.typical,1)+')'+luck(s):'<b>Solved.</b>'+(d>0?' <span class="tag lucky">lucky</span>':'');
+  const tbl='<div class="scroll"><table><thead><tr><th>Guess</th><th class="num">Expected total</th><th class="num">Worst case</th></tr></thead><tbody>'+
+    rows.map(x=>'<tr'+(x.w===g?' class="you"':'')+'><td>'+cap(x.w)+(x.w===g?' (you)':'')+(x.cand?' <span class="tag">could win</span>':'')+'</td><td class="num">'+(x.ex?'':'≈')+fmt(k+x.avg)+'</td><td class="num">'+(x.worst?(k+x.worst>6?'<b class="failt">'+(k+x.worst)+', fails</b>':'guess '+(k+x.worst)):'—')+'</td></tr>').join('')+'</tbody></table></div>';
+  return '<article class="step"><div class="left"><span class="nag '+cls+'">'+(mark||'·')+'<small>'+word+'</small></span>'+rowHTML(g,s.pattern)+'</div>'+
+    '<div class="facts"><p class="verdict">'+verdict+'</p>'+
+    (yourWorst>6?'<p><span class="tag unlucky">could fail</span> <span class="sub">With the wrong luck this guess needs '+yourWorst+' guesses in total: hard mode can trap you.</span></p>':'')+(s.userLegal?'':'<p><span class="tag warn">not hard-mode legal</span> <span class="sub">It drops a revealed hint, so hard mode would have refused it.</span></p>')+
+    '<p class="sub">'+num(n)+' possible answers, '+num(s.legalN)+' legal guesses → '+after+'</p>'+
+    '<div class="strip" title="How this guess split the possible answers; your group in amber">'+strip+'</div><p class="sub">'+num(s.groups)+' groups, biggest '+num(max)+'</p>'+
+    optHTML(s)+
+    '<details><summary>Alternatives'+(s.cands?' and possible answers':'')+'</summary>'+tbl+(s.cands?'<p class="words">'+s.cands.map(i=>words[i]).join(' · ')+'</p>':'')+'</details></div></article>'}
+function render(done){if(!game)return;const g=game,solved=g.gs.length&&g.gs[g.gs.length-1]===g.a;let h='';
+  if(g.off)h+='<p class="note">'+cap(g.a)+' isn\'t in the 2,315-word answer list the solver data was built on, so it has been added for this analysis and every figure is approximate.</p>';
+  if(g.gs.length&&steps[0]){const cost=steps.reduce((t,s)=>t+(s.d||0),0);
+    h+='<div class="summary"><div class="fig">'+(solved?g.gs.length+'/6':'X/6')+'<small>'+(solved?'solved':'not solved')+'</small></div><div class="stats">'+
+      '<div class="stat"><b>'+fmt(tot[idx.get(g.gs[0])]/2315,3)+'</b><span>perfect play from '+cap(g.gs[0])+' (rank '+num(g.rank)+' of 12,972)</span></div>'+
+      '<div class="stat"><b>'+(perfect?perfect.length:'–')+'</b><span>guesses perfect play needed on this answer</span></div>'+
+      '<div class="stat"><b>+'+fmt(cost)+'</b><span>guesses lost to choices'+(done?'':' so far')+'</span></div></div></div>'}
+  if(perfect){const ex=perfect.every(x=>x.exact);
+    h+='<div class="perfect"><h2>Perfect play from '+cap(g.best)+'</h2><p class="sub">Solves '+cap(g.a)+' in '+perfect.length+(ex?'':' (≈ search after the tree runs out)')+'. '+cap(g.best)+' is the best hard-mode opener: '+fmt(g.minTot/2315,3)+' guesses on average over every answer. Perfect play never peeks at the answer; it just makes the best guess for each position.</p>'+lineHTML(perfect,0)+'</div>'}
+  h+=steps.map(stepView).join('');$('#out').innerHTML=h}
+function onMsg(e){const m=e.data;
+  if(m.id!=null&&m.id!==runId){if(m.type==='done'||m.type==='error'){busy=false;if(queued){queued=false;show()}}return}
+  if(m.type==='ready'){ready=true;show()}
+  else if(m.type==='prog'){$('#status').textContent=m.what+'…';$('#bar i').style.width=(100*m.f).toFixed(0)+'%'}
+  else if(m.type==='perfect'){perfect=m.line;render(false)}
+  else if(m.type==='step'){steps.push(m);render(false)}
+  else if(m.type==='done'){busy=false;render(true);$('#bar').hidden=true;$('#status').textContent=game&&game.gs.length?'Review complete.':'';if(queued){queued=false;show()}}
+  else if(m.type==='error'){busy=false;$('#bar').hidden=true;$('#status').textContent='Something went wrong: '+m.msg}}
+$('#form').addEventListener('submit',e=>e.preventDefault());
+$('#ans').addEventListener('input',()=>{const r=rec(sel);r.a=$('#ans').value;r.done=false;save();if(answerFor(sel))$('#ans').blur();if(finished(sel)){r.done=true;r.score=r.g[r.g.length-1]===answerFor(sel)?r.g.length:0;save()}calendar();show()});
+$('#undo').addEventListener('click',()=>{const r=rec(sel);if(!r.g.length)return;r.g.pop();r.done=false;delete r.score;cur='';save();calendar();show()});
+$('#clr').addEventListener('click',()=>{const r=rec(sel);r.g=[];r.done=false;delete r.score;cur='';save();calendar();show()});
+$('#reveal').addEventListener('click',()=>{rec(sel).revealed=true;save();show()});
+$('#kb').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)press(b.dataset.k)});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat&&e.key==='Enter')return;const t=e.target;
+  if(t.closest&&t.closest('input,textarea'))return;
+  if(t.closest&&t.closest('button')&&(e.key==='Enter'||e.key===' '))return;
+  const k=e.key==='Enter'?'enter':e.key==='Backspace'?'back':/^[a-zA-Z]$/.test(e.key)?e.key.toLowerCase():null;
+  if(k&&!$('#play').hidden){e.preventDefault();press(k)}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.detail>0)b.blur()});
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b&&!b.disabled)select(b.dataset.d)});
+$('#prevM').addEventListener('click',()=>{view=view[1]?[view[0],view[1]-1]:[view[0]-1,11];calendar()});
+$('#nextM').addEventListener('click',()=>{view=view[1]<11?[view[0],view[1]+1]:[view[0]+1,0];calendar()});
+(async()=>{try{
+  try{const s=JSON.parse(localStorage.getItem('afterword.v3'));if(s){store=s.games||{};sel=s.sel||''}}catch(e){}
+  const[gt,at,dt]=await Promise.all([getText('data/guess.txt','Loading word lists…'),getText('data/answers.txt'),getText('data/daily.txt')]);
+  const lines=gt.split(/\r?\n/).filter(Boolean);tot=new Int32Array(lines.length);
+  lines.forEach((ln,i)=>{const[w,t]=ln.trim().split(/\s+/);words.push(w);idx.set(w,i);tot[i]=+t||0});
+  answers=at.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);ansSet=new Set(answers);
+  for(const ln of dt.split(/\r?\n/)){const[d,id,w]=ln.trim().split(/\s+/);if(d&&w&&d<TODAY){daily.set(d,{id:+id,w});if(d>lastDay)lastDay=d}}
+  if(lastDay)$('#range').textContent='up to '+longDate(lastDay);
+  if(!sel||sel>TODAY||sel<firstDay)sel=TODAY;
+  worker=new Worker(URL.createObjectURL(new Blob([$('#wsrc').textContent],{type:'text/javascript'})));worker.onmessage=onMsg;
+  select(sel);
+  worker.postMessage({type:'init',words:words.join(''),answers:Int32Array.from(answers.map(w=>idx.get(w)))});
+}catch(err){$('#status').textContent='Could not load the word lists ('+err.message+').'}})();
+}
+</script>
+</body>
+</html>
