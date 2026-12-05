@@ -151,13 +151,13 @@ footer a{color:inherit}
       <div id="ansKnown" hidden>
         <p class="hint" style="margin-top:0">Answer, from the New York Times archive</p>
         <div class="mini" id="ansTiles"></div>
-        <button type="button" id="reveal" style="margin-top:6px">Reveal answer and perfect play</button>
       </div>
       <div id="ansAsk">
         <label for="ans">The answer</label>
         <input id="ans" maxlength="5" spellcheck="false" autocapitalize="characters" aria-describedby="ansHint">
-        <p class="hint" id="ansHint">Enter it to unlock the board. Nothing is analysed until your game is finished.</p>
+        <p class="hint" id="ansHint">Enter it to unlock the board and perfect play. Your guesses are scored once your game is finished.</p>
       </div>
+      <button type="button" id="reveal" style="margin:0 0 14px" hidden>Reveal answer and perfect play</button>
       <p class="hint" id="playHint">Replay your game on the board: type your guesses one at a time and watch each one reveal. Hard-mode rules apply.</p>
       <div class="btns" style="margin-top:0">
         <button type="button" id="undo">Undo last guess</button>
@@ -355,12 +355,13 @@ function select(d){sel=d;cur='';msg('');const dt=parseD(d);view=[dt.getFullYear(
   $('#dayTitle').innerHTML=(k?'Wordle '+k.id:d===TODAY?'Today':'Wordle')+'<small>'+longDate(d)+'</small>';
   $('#ansKnown').hidden=!k;$('#ansAsk').hidden=!!k;if(!k)$('#ans').value=rec(d).a||'';
   show()}
-async function show(){const a=answerFor(sel),k=known(sel),r=rec(sel),fin=finished(sel),rev=!!k&&(r.revealed||fin);
+async function show(){const a=answerFor(sel),k=known(sel),r=rec(sel),fin=finished(sel),rev=!!a&&(!!r.revealed||fin);
   renderPlay();
-  if(k){$('#ansTiles').innerHTML=rev?rowHTML(k.w,ALLG):rowHTML('',null);$('#reveal').hidden=rev}
+  if(k)$('#ansTiles').innerHTML=rev?rowHTML(k.w,ALLG):rowHTML('',null);
+  $('#reveal').hidden=!a||rev;$('#reveal').textContent=k?'Reveal answer and perfect play':'Show perfect play';
   const stop=html=>{runId++;game=null;$('#bar').hidden=true;$('#status').textContent='';$('#out').innerHTML=html};
   if(!a)return stop('<div class="empty">'+(sel===TODAY?'Today stays locked: no hints while you play. Once you\'ve finished, enter the answer on the left, replay your guesses on the board, and the review unlocks.':'This day isn\'t in the archive bundled with the page. Enter its answer on the left to replay and review it.')+'</div>');
-  if(!fin&&!rev)return stop(r.g.length?'':'<p class="note">'+(k?'The answer is hidden. Replay your game on the board above, or reveal the answer to see perfect play.':'Replay your game on the board above. The review appears when you finish.')+'</p>');
+  if(!fin&&!rev)return stop(r.g.length?'':'<p class="note">'+(k?'The answer is hidden. Replay your game on the board above, or reveal the answer to see perfect play.':'Replay your game on the board above and the review appears when you finish, or show perfect play now.')+'</p>');
   if(!idx.has(a))return stop('<p class="note">'+cap(a)+' isn\'t in the solver\'s 12,972-word list, so this day can\'t be analysed.</p>');
   if(!ready){$('#status').textContent='Starting the solver…';return}
   if(busy){queued=true;return}
