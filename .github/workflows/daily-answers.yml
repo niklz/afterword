@@ -1,0 +1,60 @@
+name: Add daily answers
+
+# Appends every finished day's Wordle answer to data/daily.txt.
+# Only days before today (UTC) are added, so the current puzzle is never
+# published; the page also hides any day that isn't yet over for the viewer.
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 00:30 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: daily-answers
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch missing days
+        run: |
+          set -euo pipefail
+          today=$(date -u +%F)
+          last=$(tail -n 1 data/daily.txt | cut -d' ' -f1)
+          d=$(date -u -d "$last + 1 day" +%F)
+          added=0
+          while [[ "$d" < "$today" ]]; do
+            json=$(curl -fsS --retry 3 --max-time 30 -A "Mozilla/5.0" \
+              "https://www.nytimes.com/svc/wordle/v2/$d.json")
+            word=$(jq -r '.solution' <<<"$json")
+            num=$(jq -r '.days_since_launch' <<<"$json")
+            date=$(jq -r '.print_date' <<<"$json")
+            if [[ ! "$word" =~ ^[a-z]{5}$ || ! "$num" =~ ^[0-9]+$ || "$date" != "$d" ]]; then
+              echo "Unexpected response for $d: $json" >&2
+              exit 1
+            fi
+            echo "$d $num $word" >> data/daily.txt
+            echo "Added $d (Wordle $num)"
+            added=$((added + 1))
+            d=$(date -u -d "$d + 1 day" +%F)
+          done
+          echo "added=$added" >> "$GITHUB_ENV"
+
+      - name: Commit and redeploy
+        if: env.added != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/daily.txt
+          git commit -m "Add daily answers up to $(tail -n 1 data/daily.txt | cut -d' ' -f1)"
+          git push
+          # Pushes made with the workflow token may not trigger a Pages build on their own.
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; the next push will rebuild."

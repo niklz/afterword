@@ -332,7 +332,7 @@ function renderPlay(){const a=answerFor(sel),r=rec(sel),on=!!a&&!finished(sel);$
   const key=k=>'<button type="button" data-k="'+k+'"'+(st[k]!=null?' class="'+['x','y','g'][st[k]]+'"':'')+'>'+k+'</button>';
   $('#kb').innerHTML=['qwertyuiop','asdfghjkl','+zxcvbnm-'].map(row=>'<div>'+[...row].map(k=>k==='+'?'<button type="button" class="wide" data-k="enter">Enter</button>':k==='-'?'<button type="button" class="wide" data-k="back" aria-label="Backspace">⌫</button>':key(k)).join('')+'</div>').join('')}
 function press(k){if($('#play').hidden)return;const r=rec(sel),a=answerFor(sel);
-  if(k==='enter'){let e=cur.length<5?'Not enough letters':!idx.has(cur)?cap(cur)+' isn\'t in the word list':hardErr(r.g,a,cur);
+  if(k==='enter'){let e=cur.length<5?'Not enough letters':!idx.has(cur)&&cur!==a?cap(cur)+' isn\'t in the word list':hardErr(r.g,a,cur);
     if(e){msg(e);const n=$('#nowRow');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake')}return}
     r.g.push(cur);cur='';flipRow=r.g.length-1;msg('');save();
     if(finished(sel)){r.done=true;r.score=r.g[r.g.length-1]===a?r.g.length:0;save();calendar();show()}else renderPlay()}
@@ -361,6 +361,7 @@ async function show(){const a=answerFor(sel),k=known(sel),r=rec(sel),fin=finishe
   const stop=html=>{runId++;game=null;$('#bar').hidden=true;$('#status').textContent='';$('#out').innerHTML=html};
   if(!a)return stop('<div class="empty">'+(sel===TODAY?'Today stays locked: no hints while you play. Once you\'ve finished, enter the answer on the left, replay your guesses on the board, and the review unlocks.':'This day isn\'t in the archive bundled with the page. Enter its answer on the left to replay and review it.')+'</div>');
   if(!fin&&!rev)return stop(r.g.length?'':'<p class="note">'+(k?'The answer is hidden. Replay your game on the board above, or reveal the answer to see perfect play.':'Replay your game on the board above. The review appears when you finish.')+'</p>');
+  if(!idx.has(a))return stop('<p class="note">'+cap(a)+' isn\'t in the solver\'s 12,972-word list, so this day can\'t be analysed.</p>');
   if(!ready){$('#status').textContent='Starting the solver…';return}
   if(busy){queued=true;return}
   const g2=fin?r.g.slice():[];busy=true;const id=++runId;
