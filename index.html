@@ -45,6 +45,9 @@ h2{font-size:22px;line-height:1.2;margin:0;font-weight:800}
 .day .lk{width:11px;height:11px;color:var(--muted)}
 .hist{font-size:14px;color:var(--muted);margin:12px 0 0}
 label{display:block;font-weight:600;margin:0 0 6px}
+.switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;margin:0 0 6px;cursor:pointer}
+.switch input{width:22px;height:22px;margin:0;padding:0;accent-color:var(--g);flex:none}
+.switch .sub{flex-basis:100%;font-weight:400;padding-left:32px;margin-top:-6px}
 .hint{font-size:14px;color:var(--muted);margin:4px 0 14px}
 input,textarea{width:100%;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;text-transform:uppercase;letter-spacing:.08em}
 textarea{resize:vertical;min-height:140px}
@@ -122,6 +125,12 @@ tr.you td{font-weight:600}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media(prefers-reduced-motion:no-preference){.flip .tile{animation:flip .45s ease both}.flip .tile:nth-child(2){animation-delay:.08s}.flip .tile:nth-child(3){animation-delay:.16s}.flip .tile:nth-child(4){animation-delay:.24s}.flip .tile:nth-child(5){animation-delay:.32s}
   @keyframes flip{0%{transform:rotateX(90deg)}100%{transform:none}}}
+.gloss{max-width:1240px;padding-top:8px}
+.gloss dl{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:10px 28px;margin:16px 0 0;max-width:980px}
+.gloss dt{font-weight:600}
+.gloss dd{margin:0;color:var(--muted)}
+@media(max-width:600px){.gloss dl{grid-template-columns:minmax(0,1fr);gap:2px}.gloss dd{margin-bottom:12px}}
+.glink{font-size:14px;color:var(--muted)}
 footer{font-size:14px;color:var(--muted);max-width:1240px}
 footer a{color:inherit}
 @media(prefers-reduced-motion:no-preference){.step{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -130,7 +139,7 @@ footer a{color:inherit}
 <body>
 <header class="band">
   <h1>Afterword</h1>
-  <p class="lede">A hard-mode Wordle coach for after you've played. Pick a day, replay your game guess by guess, then see each move scored and how perfect play would have solved it. No hints until the game is over.</p>
+  <p class="lede">A Wordle coach for after you've played, in hard mode by default. Pick a day, replay your game guess by guess, then see each move scored and how perfect play would have solved it. No hints until the game is over.</p>
 </header>
 
 <main class="band" style="padding-top:16px">
@@ -158,6 +167,7 @@ footer a{color:inherit}
         <p class="hint" id="ansHint">Enter it to unlock the board and perfect play. Your guesses are scored once your game is finished.</p>
       </div>
       <button type="button" id="reveal" style="margin:0 0 14px" hidden>Reveal answer and perfect play</button>
+      <label class="switch"><input type="checkbox" id="hard" checked> Hard mode <span class="sub">greens stay put, revealed letters must be reused</span></label>
       <p class="hint" id="playHint">Replay your game on the board: type your guesses one at a time and watch each one reveal. Hard-mode rules apply.</p>
       <div class="btns" style="margin-top:0">
         <button type="button" id="undo">Undo last guess</button>
@@ -183,12 +193,31 @@ footer a{color:inherit}
 </div>
 </main>
 
+<section class="band gloss" id="glossary" aria-labelledby="glossTitle">
+  <h2 id="glossTitle">How to read the review</h2>
+  <dl>
+    <dt>Expected total</dt><dd>The average number of guesses you'd need to solve it, counting the guesses already played, if you play perfectly from here on. It's averaged over every answer still possible, so it measures the decision, not your luck.</dd>
+    <dt>Exact and ≈</dt><dd>“Exact” figures come from the repo's precomputed optimal decision trees. “≈” figures come from a look-ahead search in your browser, used once you've left the optimal line. These are very close, and occasionally a touch pessimistic.</dd>
+    <dt>!! Best · ! Excellent · Good</dt><dd>Your guess was optimal or tied for best (!!), within 0.05 expected guesses of the best (!), or within 0.15 (Good).</dd>
+    <dt>?! Inaccuracy · ? Mistake · ?? Blunder</dt><dd>Your guess cost up to 0.35 expected guesses (?!), up to 0.75 (?), or more than that (??) compared with the best guess.</dd>
+    <dt>Possible answers</dt><dd>Words from the 2,315-word answer list that still fit every colour you've seen so far.</dd>
+    <dt>Legal guesses</dt><dd>In hard mode, the words you're allowed to play: greens must stay in place and every yellow or green letter must be reused, as many times as it was revealed. Grey letters aren't banned, but playing them wastes information.</dd>
+    <dt>Could win</dt><dd>The guess is itself one of the possible answers, so it might solve the puzzle on the spot. A guess that can't win can still be best if it splits the possibilities better.</dd>
+    <dt>Worst case, could fail</dt><dd>The most guesses perfect play from that guess would need with the unluckiest answer. “Could fail” or “fails” means that worst case goes past six. This is a real risk in hard mode with families like _IGHT or _ATCH.</dd>
+    <dt>Groups and the bar strip</dt><dd>A guess sorts the possible answers into groups that would give the same colours. Each bar is one group, tallest first; yours is amber. More, smaller groups means a more informative guess.</dd>
+    <dt>Typical, lucky, unlucky</dt><dd>“Typical” is the group size an answer usually lands in for that guess. You're tagged lucky when your group was well under typical, or when a guess that wasn't the best happened to win, and unlucky when your group was well over.</dd>
+    <dt>Guesses lost to choices</dt><dd>The sum of how much each guess cost against the best guess, in expected guesses. It measures skill and ignores luck.</dd>
+    <dt>Perfect play, optimal from here</dt><dd>The guesses optimal play would make, played out against the real answer. It never peeks: at each step it plays the guess that's best on average over everything still possible. “Optimal from here” starts from the position where you left the optimal line.</dd>
+    <dt>Opener rank</dt><dd>Where your first word places among all 12,972 allowed openers, by expected total with perfect play afterwards.</dd>
+  </dl>
+</section>
+
 <footer class="band">
   Solver data from <a href="https://github.com/Ballpark-Figures/wordle">Ballpark-Figures/wordle</a>: the 2,315-word answer list, 12,972 allowed guesses, and its exact hard-mode results (expected guesses for every opener and the optimal decision tree from each one). Daily answers from the New York Times puzzle archive, <span id="range">up to yesterday</span>. Values marked “exact” come from the trees; values marked “≈” come from a look-ahead search in your browser. Hard mode here means greens must stay in place and every revealed letter must be reused, as often as it was revealed. Your games are saved in this browser only.
 </footer>
 
 <script id="wsrc" type="text/plain">
-let NW=0,L,LC,ANS,A,NA=0,PAT=null,patKey='',WIDX=new Map();
+let NW=0,L,LC,ANS,A,NA=0,PAT=null,patKey='',WIDX=new Map(),HARD=true,ALLW=null;
 const ALLG=242,EST=new Float64Array(2400),memo=new Map(),legalCache=new Map(),CAND=new Uint8Array(13000);
 for(let c=1;c<2400;c++){EST[c]=c===1?1:c===2?3:c*Math.max((2*c-1)/c,1.8+0.26*(Math.log(c)-1.1))}
 onmessage=e=>{const m=e.data;
@@ -213,7 +242,7 @@ function update(C,g,code){const t=tilesOf(code),pin=C.pin.slice(),min=C.min.slic
   return{pin,min,key:pin.join(',')+'|'+min.join('')}}
 function isLegal(g,C){for(let i=0;i<5;i++)if(C.pin[i]>=0&&L[g*5+i]!==C.pin[i])return false;
   for(let l=0;l<26;l++)if(C.min[l]&&LC[g*26+l]<C.min[l])return false;return true}
-function legalOf(C){let r=legalCache.get(C.key);if(r)return r;const out=[];for(let g=0;g<NW;g++)if(isLegal(g,C))out.push(g);
+function legalOf(C){if(!HARD)return ALLW||(ALLW=Int32Array.from({length:NW},(_,i)=>i));let r=legalCache.get(C.key);if(r)return r;const out=[];for(let g=0;g<NW;g++)if(isLegal(g,C))out.push(g);
   r=Int32Array.from(out);legalCache.set(C.key,r);return r}
 function group(g,S){const n=S.length,base=g*NA,cnt=new Int32Array(243),codes=new Uint8Array(n);
   for(let j=0;j<n;j++){const p=PAT[base+S[j]];codes[j]=p;cnt[p]++}
@@ -264,7 +293,7 @@ function treeVal(node,S){const n=S.length;if(n===1)return{sum:1,worst:1};if(n===
     if(!r)return null;sum+=r.sum;if(1+r.worst>worst)worst=1+r.worst}return{sum,worst}}
 function indexTree(node,idx){node.gi=idx.get(node.g);if(node.kids)for(const k of node.kids.values())indexTree(k,idx)}
 function loadTree(s){if(!s)return null;const n=parseTree(s);indexTree(n,WIDX);return n}
-function runGame(m){const id=m.id,list=Array.from(ANS);if(m.extra>=0)list.push(m.extra);buildPAT(list);
+function runGame(m){if(m.hard!==HARD){HARD=m.hard;memo.clear();legalCache.clear()}const id=m.id,list=Array.from(ANS);if(m.extra>=0)list.push(m.extra);buildPAT(list);
   let node=loadTree(m.tree),onTree=!!node,S=new Int32Array(NA).map((_,i)=>i),C=emptyC();const ansPos=A.indexOf(m.ans);
   const bestRoot=loadTree(m.bestTree);
   postMessage({type:'prog',id,what:'Working out perfect play',f:0});
@@ -273,7 +302,7 @@ function runGame(m){const id=m.id,list=Array.from(ANS);if(m.extra>=0)list.push(m
     postMessage({type:'prog',id,what:'Analysing guess '+(k+1),f:k/m.guesses.length});
     const bs=group(g,S),sizes=bs.map(b=>b.p===ALLG?0:b.S.length).filter(Boolean).sort((a,b)=>b-a);
     const mine=pm===ALLG?0:bs.find(b=>b.p===pm).S.length,typical=bs.reduce((s,b)=>s+(b.p===ALLG?0:b.S.length*b.S.length),0)/n;
-    const out={type:'step',id,k,n,legalN:legalOf(C).length,userLegal:isLegal(g,C),pattern:pm,mine,typical,sizes:sizes.slice(0,140),groups:sizes.length,
+    const out={type:'step',id,k,n,legalN:legalOf(C).length,userLegal:!HARD||isLegal(g,C),pattern:pm,mine,typical,sizes:sizes.slice(0,140),groups:sizes.length,
       cands:n<=60?Array.from(S,s=>A[s]):null};
     if(k>0){let exact=null;
       if(n<=2){const inS=Array.from(S,s=>A[s]);exact={g:inS.includes(g)?g:inS[0],sum:n===1?1:3,worst:n}}
@@ -294,7 +323,7 @@ const $=s=>document.querySelector(s);
 const ALLG=242,MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-let words=[],idx=new Map(),tot=null,answers=null,ansSet=null,worker=null,ready=false,busy=false,treeText={},game=null,steps=[],perfect=null;
+let words=[],idx=new Map(),tot=null,totH=null,totN=null,HARD=true,answers=null,ansSet=null,worker=null,ready=false,busy=false,treeText={},game=null,steps=[],perfect=null;
 let daily=new Map(),firstDay='2021-06-19',lastDay='',sel='',view=null,store={},runId=0,queued=false,cur='',flipRow=-1;
 const fmt=(x,d=2)=>x.toFixed(d),cap=w=>w.toUpperCase(),num=n=>n.toLocaleString('en');
 const pad=n=>String(n).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -311,8 +340,8 @@ async function getText(url,label){const r=await fetch(url);if(!r.ok)throw new Er
   const rd=r.body.getReader(),parts=[];let got=0;
   for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(label)$('#status').textContent=label+' '+(got/1048576).toFixed(1)+' MB'}
   return new TextDecoder().decode(await new Blob(parts).arrayBuffer())}
-async function treeFor(w){const l=w[0];try{if(!treeText[l])treeText[l]=await getText('trees/'+l+'.txt','Loading optimal trees ('+l.toUpperCase()+')…');
-  const t='\n'+treeText[l],at=t.indexOf('\n'+w+'(');if(at<0)return null;const end=t.indexOf('\n',at+1);return t.slice(at+1,end<0?undefined:end).trim()}catch(e){console.warn(e);return null}}
+async function treeFor(w){const l=w[0],dir=HARD?'trees/':'trees-normal/',key=dir+l;try{if(!treeText[key])treeText[key]=await getText(dir+l+'.txt','Loading optimal trees ('+l.toUpperCase()+')…');
+  const t='\n'+treeText[key],at=t.indexOf('\n'+w+'(');if(at<0)return null;const end=t.indexOf('\n',at+1);return t.slice(at+1,end<0?undefined:end).trim()}catch(e){console.warn(e);return null}}
 function save(){try{localStorage.setItem('afterword.v3',JSON.stringify({games:store,sel}))}catch(e){}}
 const known=d=>d<TODAY?daily.get(d):null;
 const rec=d=>store[d]||(store[d]={g:[]});
@@ -332,7 +361,7 @@ function renderPlay(){const a=answerFor(sel),r=rec(sel),on=!!a&&!finished(sel);$
   const key=k=>'<button type="button" data-k="'+k+'"'+(st[k]!=null?' class="'+['x','y','g'][st[k]]+'"':'')+'>'+k+'</button>';
   $('#kb').innerHTML=['qwertyuiop','asdfghjkl','+zxcvbnm-'].map(row=>'<div>'+[...row].map(k=>k==='+'?'<button type="button" class="wide" data-k="enter">Enter</button>':k==='-'?'<button type="button" class="wide" data-k="back" aria-label="Backspace">⌫</button>':key(k)).join('')+'</div>').join('')}
 function press(k){if($('#play').hidden)return;const r=rec(sel),a=answerFor(sel);
-  if(k==='enter'){let e=cur.length<5?'Not enough letters':!idx.has(cur)&&cur!==a?cap(cur)+' isn\'t in the word list':hardErr(r.g,a,cur);
+  if(k==='enter'){let e=cur.length<5?'Not enough letters':!idx.has(cur)&&cur!==a?cap(cur)+' isn\'t in the word list':HARD?hardErr(r.g,a,cur):'';
     if(e){msg(e);const n=$('#nowRow');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake')}return}
     r.g.push(cur);cur='';flipRow=r.g.length-1;msg('');save();
     if(finished(sel)){r.done=true;r.score=r.g[r.g.length-1]===a?r.g.length:0;save();calendar();show()}else renderPlay()}
@@ -372,7 +401,7 @@ async function show(){const a=answerFor(sel),k=known(sel),r=rec(sel),fin=finishe
   const bestTree=off?null:await treeFor(game.best),tree=off||!g2.length?null:await treeFor(g2[0]);
   if(id!==runId){busy=false;if(queued){queued=false;show()}return}
   $('#status').textContent='Analysing…';
-  worker.postMessage({type:'game',id,ans:idx.get(a),extra:off?idx.get(a):-1,guesses:g2.map(w=>idx.get(w)),tree,bestTree})}
+  worker.postMessage({type:'game',id,ans:idx.get(a),extra:off?idx.get(a):-1,guesses:g2.map(w=>idx.get(w)),tree,bestTree,hard:HARD})}
 function nag(d){if(d<1e-9)return['!!','Best','n-best'];if(d<0.05)return['!','Excellent','n-good'];if(d<0.15)return['','Good','n-ok'];
   if(d<0.35)return['?!','Inaccuracy','n-inacc'];if(d<0.75)return['?','Mistake','n-bad'];return['??','Blunder','n-bad']}
 function luck(s){if(!s.mine)return'';const r=s.mine/s.typical;
@@ -405,8 +434,8 @@ function stepView(s){const g=game.gs[s.k],n=s.n,k=s.k;let you,best,bestW,exactB,
     rows.map(x=>'<tr'+(x.w===g?' class="you"':'')+'><td>'+cap(x.w)+(x.w===g?' (you)':'')+(x.cand?' <span class="tag">could win</span>':'')+'</td><td class="num">'+(x.ex?'':'≈')+fmt(k+x.avg)+'</td><td class="num">'+(x.worst?(k+x.worst>6?'<b class="failt">'+(k+x.worst)+', fails</b>':'guess '+(k+x.worst)):'—')+'</td></tr>').join('')+'</tbody></table></div>';
   return '<article class="step"><div class="left"><span class="nag '+cls+'">'+(mark||'·')+'<small>'+word+'</small></span>'+rowHTML(g,s.pattern)+'</div>'+
     '<div class="facts"><p class="verdict">'+verdict+'</p>'+
-    (yourWorst>6?'<p><span class="tag unlucky">could fail</span> <span class="sub">With the wrong luck this guess needs '+yourWorst+' guesses in total: hard mode can trap you.</span></p>':'')+(s.userLegal?'':'<p><span class="tag warn">not hard-mode legal</span> <span class="sub">It drops a revealed hint, so hard mode would have refused it.</span></p>')+
-    '<p class="sub">'+num(n)+' possible answers, '+num(s.legalN)+' legal guesses → '+after+'</p>'+
+    (yourWorst>6?'<p><span class="tag unlucky">could fail</span> <span class="sub">With the wrong luck this guess needs '+yourWorst+' guesses in total'+(HARD?': hard mode can trap you':'')+'.</span></p>':'')+(s.userLegal?'':'<p><span class="tag warn">not hard-mode legal</span> <span class="sub">It drops a revealed hint, so hard mode would have refused it.</span></p>')+
+    '<p class="sub">'+num(n)+' possible answers'+(HARD?', '+num(s.legalN)+' legal guesses':'')+' → '+after+'</p>'+
     '<div class="strip" title="How this guess split the possible answers; your group in amber">'+strip+'</div><p class="sub">'+num(s.groups)+' groups, biggest '+num(max)+'</p>'+
     optHTML(s)+
     '<details><summary>Alternatives'+(s.cands?' and possible answers':'')+'</summary>'+tbl+(s.cands?'<p class="words">'+s.cands.map(i=>words[i]).join(' · ')+'</p>':'')+'</details></div></article>'}
@@ -418,7 +447,8 @@ function render(done){if(!game)return;const g=game,solved=g.gs.length&&g.gs[g.gs
       '<div class="stat"><b>'+(perfect?perfect.length:'–')+'</b><span>guesses perfect play needed on this answer</span></div>'+
       '<div class="stat"><b>+'+fmt(cost)+'</b><span>guesses lost to choices'+(done?'':' so far')+'</span></div></div></div>'}
   if(perfect){const ex=perfect.every(x=>x.exact);
-    h+='<div class="perfect"><h2>Perfect play from '+cap(g.best)+'</h2><p class="sub">Solves '+cap(g.a)+' in '+perfect.length+(ex?'':' (≈ search after the tree runs out)')+'. '+cap(g.best)+' is the best hard-mode opener: '+fmt(g.minTot/2315,3)+' guesses on average over every answer. Perfect play never peeks at the answer; it just makes the best guess for each position.</p>'+lineHTML(perfect,0)+'</div>'}
+    h+='<div class="perfect"><h2>Perfect play from '+cap(g.best)+'</h2><p class="sub">Solves '+cap(g.a)+' in '+perfect.length+(ex?'':' (≈ search after the tree runs out)')+'. '+cap(g.best)+' is the best '+(HARD?'hard-mode':'normal-mode')+' opener: '+fmt(g.minTot/2315,3)+' guesses on average over every answer. Perfect play never peeks at the answer; it just makes the best guess for each position.</p>'+lineHTML(perfect,0)+'</div>'}
+  if(steps.length)h+='<p class="glink"><a href="#glossary">What do these terms mean?</a></p>';
   h+=steps.map(stepView).join('');$('#out').innerHTML=h}
 function onMsg(e){const m=e.data;
   if(m.id!=null&&m.id!==runId){if(m.type==='done'||m.type==='error'){busy=false;if(queued){queued=false;show()}}return}
@@ -433,6 +463,9 @@ $('#ans').addEventListener('input',()=>{const r=rec(sel);r.a=$('#ans').value;r.d
 $('#undo').addEventListener('click',()=>{const r=rec(sel);if(!r.g.length)return;r.g.pop();r.done=false;delete r.score;cur='';save();calendar();show()});
 $('#clr').addEventListener('click',()=>{const r=rec(sel);r.g=[];r.done=false;delete r.score;cur='';save();calendar();show()});
 $('#reveal').addEventListener('click',()=>{rec(sel).revealed=true;save();show()});
+function setHard(on){HARD=on;tot=HARD?totH:totN;$('#playHint').textContent='Replay your game on the board: type your guesses one at a time and watch each one reveal.'+(HARD?' Hard-mode rules apply.':'');
+  try{localStorage.setItem('afterword.settings',JSON.stringify({hard:HARD}))}catch(e){}}
+$('#hard').addEventListener('change',()=>{setHard($('#hard').checked);cur='';msg('');runId++;show()});
 $('#kb').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)press(b.dataset.k)});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat&&e.key==='Enter')return;const t=e.target;
   if(t.closest&&t.closest('input,textarea'))return;
@@ -445,9 +478,11 @@ $('#prevM').addEventListener('click',()=>{view=view[1]?[view[0],view[1]-1]:[view
 $('#nextM').addEventListener('click',()=>{view=view[1]<11?[view[0],view[1]+1]:[view[0]+1,0];calendar()});
 (async()=>{try{
   try{const s=JSON.parse(localStorage.getItem('afterword.v3'));if(s){store=s.games||{};sel=s.sel||''}}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('afterword.settings'));if(s&&s.hard===false)HARD=false}catch(e){}
   const[gt,at,dt]=await Promise.all([getText('data/guess.txt','Loading word lists…'),getText('data/answers.txt'),getText('data/daily.txt')]);
-  const lines=gt.split(/\r?\n/).filter(Boolean);tot=new Int32Array(lines.length);
-  lines.forEach((ln,i)=>{const[w,t]=ln.trim().split(/\s+/);words.push(w);idx.set(w,i);tot[i]=+t||0});
+  const lines=gt.split(/\r?\n/).filter(Boolean);totH=new Int32Array(lines.length);totN=new Int32Array(lines.length);
+  lines.forEach((ln,i)=>{const[w,h,n]=ln.trim().split(/\s+/);words.push(w);idx.set(w,i);totH[i]=+h||0;totN[i]=+n||0});
+  setHard(HARD);$('#hard').checked=HARD;
   answers=at.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);ansSet=new Set(answers);
   for(const ln of dt.split(/\r?\n/)){const[d,id,w]=ln.trim().split(/\s+/);if(d&&w&&d<TODAY){daily.set(d,{id:+id,w});if(d>lastDay)lastDay=d}}
   if(lastDay)$('#range').textContent='up to '+longDate(lastDay);
