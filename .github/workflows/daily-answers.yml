@@ -52,6 +52,7 @@ jobs:
       # added, and only from a list that contains every word we already have.
       - name: Check for new allowed guesses
         continue-on-error: true
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           echo "newwords=0" >> "$GITHUB_ENV"
@@ -59,7 +60,8 @@ jobs:
           curl -fsS --retry 3 --max-time 30 -A "Mozilla/5.0" https://www.nytimes.com/games/wordle/index.html -o "$tmp/page.html"
           for u in $(grep -oE 'https://www\.nytimes\.com/games-assets/v2/[0-9a-z.]+\.js' "$tmp/page.html" | sort -u); do
             curl -fsS --retry 2 --max-time 30 -A "Mozilla/5.0" "$u" -o "$tmp/chunk.js" || continue
-            grep -oE '\[("[a-z]{5}",){10000,}"[a-z]{5}"\]' "$tmp/chunk.js" | grep -oE '[a-z]{5}' >> "$tmp/nyt.txt" || true
+            # Arrays of quoted 5-letter words; keep only ones with 10,000+ entries.
+            grep -oE '\["[a-z]{5}"(,"[a-z]{5}")+\]' "$tmp/chunk.js" | awk -F, 'NF >= 10000' | grep -oE '[a-z]{5}' >> "$tmp/nyt.txt" || true
           done
           sort -u -o "$tmp/nyt.txt" "$tmp/nyt.txt" 2>/dev/null || touch "$tmp/nyt.txt"
           cut -d' ' -f1 data/guess.txt | tr -d '\r' | sort -u > "$tmp/ours.txt"
