@@ -46,15 +46,46 @@ jobs:
           done
           echo "added=$added" >> "$GITHUB_ENV"
 
+      # The NYT adds words to the allowed-guess list now and then. Read the list
+      # out of the game's script files (as text, never run) and append any new
+      # words to data/guess.txt without solver totals. Words are only ever
+      # added, and only from a list that contains every word we already have.
+      - name: Check for new allowed guesses
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          echo "newwords=0" >> "$GITHUB_ENV"
+          tmp=$(mktemp -d)
+          curl -fsS --retry 3 --max-time 30 -A "Mozilla/5.0" https://www.nytimes.com/games/wordle/index.html -o "$tmp/page.html"
+          for u in $(grep -oE 'https://www\.nytimes\.com/games-assets/v2/[0-9a-z.]+\.js' "$tmp/page.html" | sort -u); do
+            curl -fsS --retry 2 --max-time 30 -A "Mozilla/5.0" "$u" -o "$tmp/chunk.js" || continue
+            grep -oE '\[("[a-z]{5}",){10000,}"[a-z]{5}"\]' "$tmp/chunk.js" | grep -oE '[a-z]{5}' >> "$tmp/nyt.txt" || true
+          done
+          sort -u -o "$tmp/nyt.txt" "$tmp/nyt.txt" 2>/dev/null || touch "$tmp/nyt.txt"
+          cut -d' ' -f1 data/guess.txt | tr -d '\r' | sort -u > "$tmp/ours.txt"
+          if (( $(wc -l < "$tmp/nyt.txt") < 14000 )) || [[ -n "$(comm -23 "$tmp/ours.txt" "$tmp/nyt.txt")" ]]; then
+            echo "Couldn't find a usable word list in the NYT page; skipping." >&2
+            exit 0
+          fi
+          comm -13 "$tmp/ours.txt" "$tmp/nyt.txt" > "$tmp/new.txt"
+          n=$(wc -l < "$tmp/new.txt")
+          if (( n > 0 )); then
+            cat "$tmp/new.txt" >> data/guess.txt
+            echo "Added $n new guesses: $(tr '\n' ' ' < "$tmp/new.txt")"
+          fi
+          echo "newwords=$n" >> "$GITHUB_ENV"
+
       - name: Commit and redeploy
-        if: env.added != '0'
+        if: env.added != '0' || (env.newwords != '' && env.newwords != '0')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/daily.txt
-          git commit -m "Add daily answers up to $(tail -n 1 data/daily.txt | cut -d' ' -f1)"
+          git add data/daily.txt data/guess.txt
+          msg="Add daily answers up to $(tail -n 1 data/daily.txt | cut -d' ' -f1)"
+          if [[ "${newwords:-0}" != "0" ]]; then msg="$msg; add $newwords new allowed guesses"; fi
+          git commit -m "$msg"
           git push
           # Pushes made with the workflow token may not trigger a Pages build on their own.
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; the next push will rebuild."

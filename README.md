@@ -17,7 +17,7 @@ Your games are stored in your browser's local storage only.
 
 | File | Contents |
 |---|---|
-| `data/guess.txt` | the 12,972 allowed guesses, each with its exact hard-mode and normal-mode totals over the 2,315 answers |
+| `data/guess.txt` | every allowed guess: first the solver's 12,972, each with its exact hard-mode and normal-mode totals over the 2,315 answers, then the words the NYT has added since (no totals; these are scored by the search, and the daily Action appends new ones) |
 | `data/answers.txt` | the original 2,315-word answer list the solver data is built on |
 | `data/daily.txt` | the NYT answer for each past day |
 | `trees/*.txt` | one optimal hard-mode tree per opener, grouped by first letter |

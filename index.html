@@ -208,21 +208,22 @@ footer a{color:inherit}
     <dt>Typical, lucky, unlucky</dt><dd>“Typical” is the group size an answer usually lands in for that guess. You're tagged lucky when your group was well under typical, or when a guess that wasn't the best happened to win, and unlucky when your group was well over.</dd>
     <dt>Guesses lost to choices</dt><dd>The sum of how much each guess cost against the best guess, in expected guesses. It measures skill and ignores luck.</dd>
     <dt>Perfect play, optimal from here</dt><dd>The guesses optimal play would make, played out against the real answer. It never peeks: at each step it plays the guess that's best on average over everything still possible. “Optimal from here” starts from the position where you left the optimal line.</dd>
-    <dt>Opener rank</dt><dd>Where your first word places among all 12,972 allowed openers, by expected total with perfect play afterwards.</dd>
+    <dt>Opener rank</dt><dd>Where your first word places among the 12,972 openers the solver has exact results for, by expected total with perfect play afterwards.</dd>
+    <dt>Newer words</dt><dd>The NYT has added words to Wordle's allowed guesses since the solver data was made (PILON, for example). You can play them here and they're scored with the search, so their figures are ≈. Suggestions and perfect play stick to the original 12,972 guesses, which the exact results cover.</dd>
   </dl>
 </section>
 
 <footer class="band">
-  Solver data from <a href="https://github.com/Ballpark-Figures/wordle">Ballpark-Figures/wordle</a>: the 2,315-word answer list, 12,972 allowed guesses, and its exact hard-mode results (expected guesses for every opener and the optimal decision tree from each one). Daily answers from the New York Times puzzle archive, <span id="range">up to yesterday</span>. Values marked “exact” come from the trees; values marked “≈” come from a look-ahead search in your browser. Hard mode here means greens must stay in place and every revealed letter must be reused, as often as it was revealed. Your games are saved in this browser only.
+  Solver data from <a href="https://github.com/Ballpark-Figures/wordle">Ballpark-Figures/wordle</a>: the 2,315-word answer list, 12,972 allowed guesses, and its exact results (expected guesses for every opener and the optimal decision tree from each one). Daily answers from the New York Times puzzle archive, <span id="range">up to yesterday</span>. Values marked “exact” come from the trees; values marked “≈” come from a look-ahead search in your browser. Hard mode here means greens must stay in place and every revealed letter must be reused, as often as it was revealed. Your games are saved in this browser only.
 </footer>
 
 <script id="wsrc" type="text/plain">
-let NW=0,L,LC,ANS,A,NA=0,PAT=null,patKey='',WIDX=new Map(),HARD=true,ALLW=null;
-const ALLG=242,EST=new Float64Array(2400),memo=new Map(),legalCache=new Map(),CAND=new Uint8Array(13000);
+let NW=0,NB=0,L,LC,ANS,A,NA=0,PAT=null,patKey='',WIDX=new Map(),HARD=true,ALLW=null,CAND=null;
+const ALLG=242,EST=new Float64Array(2400),memo=new Map(),legalCache=new Map();
 for(let c=1;c<2400;c++){EST[c]=c===1?1:c===2?3:c*Math.max((2*c-1)/c,1.8+0.26*(Math.log(c)-1.1))}
 onmessage=e=>{const m=e.data;
   if(m.type==='init'){const w=m.words;NW=w.length/5;L=new Uint8Array(NW*5);LC=new Uint8Array(NW*26);
-    for(let i=0;i<w.length;i++){const c=w.charCodeAt(i)-97;L[i]=c;LC[((i/5)|0)*26+c]++}for(let i=0;i<NW;i++)WIDX.set(w.substr(i*5,5),i);ANS=m.answers;postMessage({type:'ready'})}
+    for(let i=0;i<w.length;i++){const c=w.charCodeAt(i)-97;L[i]=c;LC[((i/5)|0)*26+c]++}for(let i=0;i<NW;i++)WIDX.set(w.substr(i*5,5),i);ANS=m.answers;NB=m.base||NW;CAND=new Uint8Array(NW);postMessage({type:'ready'})}
   else if(m.type==='game'){try{runGame(m)}catch(err){postMessage({type:'error',id:m.id,msg:String(err&&err.message||err)})}}};
 function buildPAT(list){const key=list.length+':'+list[list.length-1];if(key===patKey)return;
   A=list;NA=list.length;PAT=new Uint8Array(NW*NA);const cnt=new Int8Array(26),t=new Uint8Array(5);
@@ -234,6 +235,7 @@ function buildPAT(list){const key=list.length+':'+list[list.length-1];if(key===p
       PAT[row+a]=code}
     if(g%400===0)postMessage({type:'prog',what:'Building the pattern table',f:g/NW})}
   patKey=key;memo.clear();legalCache.clear()}
+function WORD(g){let s='';for(let i=0;i<5;i++)s+=String.fromCharCode(97+L[g*5+i]);return s}
 function emptyC(){return{pin:[-1,-1,-1,-1,-1],min:new Array(26).fill(0),key:'-'}}
 function tilesOf(code){const t=[0,0,0,0,0];for(let i=4;i>=0;i--){t[i]=code%3;code=(code/3)|0}return t}
 function update(C,g,code){const t=tilesOf(code),pin=C.pin.slice(),min=C.min.slice(),c=new Array(26).fill(0);
@@ -242,7 +244,7 @@ function update(C,g,code){const t=tilesOf(code),pin=C.pin.slice(),min=C.min.slic
   return{pin,min,key:pin.join(',')+'|'+min.join('')}}
 function isLegal(g,C){for(let i=0;i<5;i++)if(C.pin[i]>=0&&L[g*5+i]!==C.pin[i])return false;
   for(let l=0;l<26;l++)if(C.min[l]&&LC[g*26+l]<C.min[l])return false;return true}
-function legalOf(C){if(!HARD)return ALLW||(ALLW=Int32Array.from({length:NW},(_,i)=>i));let r=legalCache.get(C.key);if(r)return r;const out=[];for(let g=0;g<NW;g++)if(isLegal(g,C))out.push(g);
+function legalOf(C){if(!HARD)return ALLW||(ALLW=Int32Array.from({length:NB},(_,i)=>i));let r=legalCache.get(C.key);if(r)return r;const out=[];for(let g=0;g<NB;g++)if(isLegal(g,C))out.push(g);
   r=Int32Array.from(out);legalCache.set(C.key,r);return r}
 function group(g,S){const n=S.length,base=g*NA,cnt=new Int32Array(243),codes=new Uint8Array(n);
   for(let j=0;j<n;j++){const p=PAT[base+S[j]];codes[j]=p;cnt[p]++}
@@ -304,6 +306,7 @@ function runGame(m){if(m.hard!==HARD){HARD=m.hard;memo.clear();legalCache.clear(
     const mine=pm===ALLG?0:bs.find(b=>b.p===pm).S.length,typical=bs.reduce((s,b)=>s+(b.p===ALLG?0:b.S.length*b.S.length),0)/n;
     const out={type:'step',id,k,n,legalN:legalOf(C).length,userLegal:!HARD||isLegal(g,C),pattern:pm,mine,typical,sizes:sizes.slice(0,140),groups:sizes.length,
       cands:n<=60?Array.from(S,s=>A[s]):null};
+    if(k===0&&m.needOpen){postMessage({type:'prog',id,what:'Scoring '+WORD(g).toUpperCase()+' with a search',f:0});out.open=evalGuess(g,S,C,0,Infinity)}
     if(k>0){let exact=null;
       if(n<=2){const inS=Array.from(S,s=>A[s]);exact={g:inS.includes(g)?g:inS[0],sum:n===1?1:3,worst:n}}
       else if(onTree&&node){const v=treeVal(node,S);if(v)exact={g:node.gi,sum:v.sum,worst:v.worst}}
@@ -323,7 +326,7 @@ const $=s=>document.querySelector(s);
 const ALLG=242,MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-let words=[],idx=new Map(),tot=null,totH=null,totN=null,HARD=true,answers=null,ansSet=null,worker=null,ready=false,busy=false,treeText={},game=null,steps=[],perfect=null;
+let words=[],idx=new Map(),BASE=0,tot=null,totH=null,totN=null,HARD=true,answers=null,ansSet=null,worker=null,ready=false,busy=false,treeText={},game=null,steps=[],perfect=null;
 let daily=new Map(),firstDay='2021-06-19',lastDay='',sel='',view=null,store={},runId=0,queued=false,cur='',flipRow=-1;
 const fmt=(x,d=2)=>x.toFixed(d),cap=w=>w.toUpperCase(),num=n=>n.toLocaleString('en');
 const pad=n=>String(n).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -391,17 +394,17 @@ async function show(){const a=answerFor(sel),k=known(sel),r=rec(sel),fin=finishe
   const stop=html=>{runId++;game=null;$('#bar').hidden=true;$('#status').textContent='';$('#out').innerHTML=html};
   if(!a)return stop('<div class="empty">'+(sel===TODAY?'Today stays locked: no hints while you play. Once you\'ve finished, enter the answer on the left, replay your guesses on the board, and the review unlocks.':'This day isn\'t in the archive bundled with the page. Enter its answer on the left to replay and review it.')+'</div>');
   if(!fin&&!rev)return stop(r.g.length?'':'<p class="note">'+(k?'The answer is hidden. Replay your game on the board above, or reveal the answer to see perfect play.':'Replay your game on the board above and the review appears when you finish, or show perfect play now.')+'</p>');
-  if(!idx.has(a))return stop('<p class="note">'+cap(a)+' isn\'t in the solver\'s 12,972-word list, so this day can\'t be analysed.</p>');
+  if(!idx.has(a))return stop('<p class="note">'+cap(a)+' isn\'t in the '+num(words.length)+'-word list, so this day can\'t be analysed.</p>');
   if(!ready){$('#status').textContent='Starting the solver…';return}
   if(busy){queued=true;return}
   const g2=fin?r.g.slice():[];busy=true;const id=++runId;
   const off=!ansSet.has(a),order=[...tot.keys()].filter(i=>tot[i]>0).sort((x,y)=>tot[x]-tot[y]);
-  game={id,a,gs:g2,off,minTot:tot[order[0]],best:words[order[0]],topOpen:order.slice(0,5).map(i=>words[i]),rank:g2.length?1+order.filter(i=>tot[i]<tot[idx.get(g2[0])]).length:0};
+  game={id,a,gs:g2,off,minTot:tot[order[0]],best:words[order[0]],topOpen:order.slice(0,5).map(i=>words[i]),rank:g2.length&&tot[idx.get(g2[0])]>0?1+order.filter(i=>tot[i]<tot[idx.get(g2[0])]).length:0};
   steps=[];perfect=null;$('#out').innerHTML='';$('#bar').hidden=false;
   const bestTree=off?null:await treeFor(game.best),tree=off||!g2.length?null:await treeFor(g2[0]);
   if(id!==runId){busy=false;if(queued){queued=false;show()}return}
   $('#status').textContent='Analysing…';
-  worker.postMessage({type:'game',id,ans:idx.get(a),extra:off?idx.get(a):-1,guesses:g2.map(w=>idx.get(w)),tree,bestTree,hard:HARD})}
+  worker.postMessage({type:'game',id,ans:idx.get(a),extra:off?idx.get(a):-1,guesses:g2.map(w=>idx.get(w)),needOpen:g2.length>0&&!game.rank,tree,bestTree,hard:HARD})}
 function nag(d){if(d<1e-9)return['!!','Best','n-best'];if(d<0.05)return['!','Excellent','n-good'];if(d<0.15)return['','Good','n-ok'];
   if(d<0.35)return['?!','Inaccuracy','n-inacc'];if(d<0.75)return['?','Mistake','n-bad'];return['??','Blunder','n-bad']}
 function luck(s){if(!s.mine)return'';const r=s.mine/s.typical;
@@ -411,9 +414,9 @@ function optHTML(s){if(!s.line)return'';const ln=s.line,k=s.k,played=game.gs.sli
   const fin=k+ln.length,solved=game.gs[game.gs.length-1]===game.a;
   return '<div class="opt"><p class="sub"><b>Optimal from here'+(ex?'':' (≈ search)')+'</b>: solved on guess '+fin+(solved&&fin<game.gs.length?', '+(game.gs.length-fin)+' sooner than you':'')+'. It doesn\'t know the answer; it plays the best guess for each position.</p>'+lineHTML(ln,k)+'</div>'}
 function stepView(s){const g=game.gs[s.k],n=s.n,k=s.k;let you,best,bestW,exactB,youApprox,rows;
-  if(k===0){you=tot[idx.get(g)]/2315;best=game.minTot/2315;bestW=game.best;exactB=!game.off;youApprox=game.off;
+  if(k===0){const o=s.open;you=o?o.sum/2315:tot[idx.get(g)]/2315;best=game.minTot/2315;bestW=game.best;exactB=!game.off;youApprox=game.off||!!o;
     rows=game.topOpen.map(w=>({w,avg:tot[idx.get(w)]/2315,worst:null,ex:true}));
-    if(!rows.some(r=>r.w===g))rows.push({w:g,avg:you,worst:null,ex:true});}
+    if(!rows.some(r=>r.w===g))rows.push({w:g,avg:you,worst:o?o.worst:null,ex:!o});}
   else{const r=s.rank,mine=r.find(x=>words[x.g]===g);
     if(s.exact){best=s.exact.sum/n;bestW=words[s.exact.g];exactB=true}else{best=r[0].sum/n;bestW=words[r[0].g];exactB=false}
     if(s.exact&&words[s.exact.g]===g){you=best;youApprox=false}else{you=Math.max(mine.sum/n,best);youApprox=true}
@@ -443,7 +446,8 @@ function render(done){if(!game)return;const g=game,solved=g.gs.length&&g.gs[g.gs
   if(g.off)h+='<p class="note">'+cap(g.a)+' isn\'t in the 2,315-word answer list the solver data was built on, so it has been added for this analysis and every figure is approximate.</p>';
   if(g.gs.length&&steps[0]){const cost=steps.reduce((t,s)=>t+(s.d||0),0);
     h+='<div class="summary"><div class="fig">'+(solved?g.gs.length+'/6':'X/6')+'<small>'+(solved?'solved':'not solved')+'</small></div><div class="stats">'+
-      '<div class="stat"><b>'+fmt(tot[idx.get(g.gs[0])]/2315,3)+'</b><span>perfect play from '+cap(g.gs[0])+' (rank '+num(g.rank)+' of 12,972)</span></div>'+
+      (g.rank?'<div class="stat"><b>'+fmt(tot[idx.get(g.gs[0])]/2315,3)+'</b><span>perfect play from '+cap(g.gs[0])+' (rank '+num(g.rank)+' of '+num(BASE)+')</span></div>'
+        :'<div class="stat"><b>≈'+fmt(steps[0].open.sum/2315,3)+'</b><span>best play from '+cap(g.gs[0])+' (a newer NYT word, so no opener rank)</span></div>')+
       '<div class="stat"><b>'+(perfect?perfect.length:'–')+'</b><span>guesses perfect play needed on this answer</span></div>'+
       '<div class="stat"><b>+'+fmt(cost)+'</b><span>guesses lost to choices'+(done?'':' so far')+'</span></div></div></div>'}
   if(perfect){const ex=perfect.every(x=>x.exact);
@@ -481,7 +485,7 @@ $('#nextM').addEventListener('click',()=>{view=view[1]<11?[view[0],view[1]+1]:[v
   try{const s=JSON.parse(localStorage.getItem('afterword.settings'));if(s&&s.hard===false)HARD=false}catch(e){}
   const[gt,at,dt]=await Promise.all([getText('data/guess.txt','Loading word lists…'),getText('data/answers.txt'),getText('data/daily.txt')]);
   const lines=gt.split(/\r?\n/).filter(Boolean);totH=new Int32Array(lines.length);totN=new Int32Array(lines.length);
-  lines.forEach((ln,i)=>{const[w,h,n]=ln.trim().split(/\s+/);words.push(w);idx.set(w,i);totH[i]=+h||0;totN[i]=+n||0});
+  lines.forEach((ln,i)=>{const[w,h,n]=ln.trim().split(/\s+/);words.push(w);idx.set(w,i);totH[i]=+h||0;totN[i]=+n||0;if(h!==undefined)BASE=i+1});
   setHard(HARD);$('#hard').checked=HARD;
   answers=at.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);ansSet=new Set(answers);
   for(const ln of dt.split(/\r?\n/)){const[d,id,w]=ln.trim().split(/\s+/);if(d&&w&&d<TODAY){daily.set(d,{id:+id,w});if(d>lastDay)lastDay=d}}
@@ -489,7 +493,7 @@ $('#nextM').addEventListener('click',()=>{view=view[1]<11?[view[0],view[1]+1]:[v
   if(!sel||sel>TODAY||sel<firstDay)sel=TODAY;
   worker=new Worker(URL.createObjectURL(new Blob([$('#wsrc').textContent],{type:'text/javascript'})));worker.onmessage=onMsg;
   select(sel);
-  worker.postMessage({type:'init',words:words.join(''),answers:Int32Array.from(answers.map(w=>idx.get(w)))});
+  worker.postMessage({type:'init',words:words.join(''),answers:Int32Array.from(answers.map(w=>idx.get(w))),base:BASE});
 }catch(err){$('#status').textContent='Could not load the word lists ('+err.message+').'}})();
 }
 </script>
