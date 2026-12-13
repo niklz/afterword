@@ -131,6 +131,11 @@ tr.you td{font-weight:600}
 .gloss dd{margin:0;color:var(--muted)}
 @media(max-width:600px){.gloss dl{grid-template-columns:minmax(0,1fr);gap:2px}.gloss dd{margin-bottom:12px}}
 .glink{font-size:14px;color:var(--muted)}
+.flash{color:var(--fg,inherit);border-color:var(--g)}
+.afp{max-width:760px;color:var(--muted)}
+.afbtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bml{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px dashed var(--muted);border-radius:10px;color:inherit;text-decoration:none;font-weight:600;cursor:grab}
+#bmCode{width:100%;max-width:760px;font:12px ui-monospace,monospace;margin:4px 0 0}
 footer{font-size:14px;color:var(--muted);max-width:1240px}
 footer a{color:inherit}
 @media(prefers-reduced-motion:no-preference){.step{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -169,6 +174,7 @@ footer a{color:inherit}
       <button type="button" id="reveal" style="margin:0 0 14px" hidden>Reveal answer and perfect play</button>
       <label class="switch"><input type="checkbox" id="hard" checked> Hard mode <span class="sub">greens stay put, revealed letters must be reused</span></label>
       <p class="hint" id="playHint">Replay your game on the board: type your guesses one at a time and watch each one reveal. Hard-mode rules apply.</p>
+      <p class="hint" id="afLink"><a href="#autofill">Played on the NYT website? Fill your guesses in automatically.</a></p>
       <div class="btns" style="margin-top:0">
         <button type="button" id="undo">Undo last guess</button>
         <button type="button" id="clr">Start over</button>
@@ -181,6 +187,7 @@ footer a{color:inherit}
   </div>
 
   <section aria-live="polite">
+    <p class="note flash" id="flash" role="status" hidden></p>
     <p class="status" id="status">Loading word lists…</p>
     <div class="bar" id="bar" hidden><i></i></div>
     <div id="play" class="play" hidden>
@@ -192,6 +199,21 @@ footer a{color:inherit}
   </section>
 </div>
 </main>
+
+<section class="band gloss" id="autofill" aria-labelledby="afTitle">
+  <h2 id="afTitle">Autofill from the NYT website</h2>
+  <p class="afp">If you play Wordle on nytimes.com in a browser, a bookmark can bring your finished game here, so you don't have to type your guesses in. Tap it on the NYT Wordle page after you finish: it reads the game your browser saved there, opens Afterword and fills in that day. It works for games from the last 10 days, but not for the NYT Games app. If that day already has different guesses saved here, you'll be asked before anything is replaced.</p>
+  <div class="btns afbtns"><button type="button" id="copyBm">Copy the bookmark code</button><a class="bml" id="bmLink" href="#autofill" draggable="true">Send to Afterword</a></div>
+  <p class="hint" id="copyMsg" role="status"></p>
+  <textarea id="bmCode" readonly rows="3" hidden aria-label="Bookmark code"></textarea>
+  <dl>
+    <dt>iPhone (Safari)</dt><dd>Copy the code. Bookmark this page (Share, then Add Bookmark) and call it Afterword. Open your bookmarks, tap Edit, tap the Afterword bookmark and replace its address with the code. After a game on nytimes.com, open your bookmarks and tap Afterword.</dd>
+    <dt>Android (Chrome)</dt><dd>Copy the code. Bookmark this page with the star, then edit the bookmark: call it Afterword and paste the code in as its URL. After a game on nytimes.com, type Afterword in the address bar and tap the bookmark in the suggestions. Opening it from the bookmarks list won't run it.</dd>
+    <dt>Computer</dt><dd>Drag the Send to Afterword button to your bookmarks bar, then click it after a game on nytimes.com.</dd>
+  </dl>
+</section>
+
+<script id="bmsrc" type="text/plain">void(async()=>{try{const U='__URL__',st=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^games-state-wordle(V2|-collection)\//.test(k))continue;let v;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}for(const x of(v&&v.states)||[]){const d=x&&x.data||{};if((d.status==='WIN'||d.status==='FAIL')&&Array.isArray(d.boardState))st.push(x)}}if(!st.length){alert('Afterword: no finished Wordle found on this page. Finish the game here on nytimes.com, then tap the bookmark again.');return}st.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));const p=n=>String(n).padStart(2,'0'),days=[];for(let k=-1;k<10;k++){const t=new Date(Date.now()-k*864e5);days.push(t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate()))}const js=(await Promise.all(days.map(d=>fetch('/svc/wordle/v2/'+d+'.json').then(r=>r.ok?r.json():null).catch(()=>null)))).filter(Boolean);for(const x of st){const g=x.data.boardState.filter(Boolean).map(w=>String(w).toLowerCase()),j=js.find(j=>String(j.id)===String(x.puzzleId))||(x.data.status==='WIN'&&js.find(j=>j.solution===g[g.length-1]));if(j&&g.length){location.href=U+'\x23import='+[j.print_date,j.solution].concat(g).join(',');return}}alert('Afterword: couldn\'t work out which day this game was. It works for games from the last 10 days.')}catch(e){alert('Afterword: '+e.message)}})()</script>
 
 <section class="band gloss" id="glossary" aria-labelledby="glossTitle">
   <h2 id="glossTitle">How to read the review</h2>
@@ -356,7 +378,7 @@ function hardErr(gs,a,w){const ord=['1st','2nd','3rd','4th','5th'];
     for(const l in need){const have=[...w].filter(c=>c===l).length;if(have<need[l])return'Guess must contain '+(need[l]>1?need[l]+' '+cap(l)+'s':cap(l))}}
   return''}
 function msg(t){$('#msg').textContent=t}
-function renderPlay(){const a=answerFor(sel),r=rec(sel),on=!!a&&!finished(sel);$('#play').hidden=!on;$('#playHint').hidden=!on;if(!on)return;
+function renderPlay(){const a=answerFor(sel),r=rec(sel),on=!!a&&!finished(sel);$('#play').hidden=!on;$('#playHint').hidden=!on;$('#afLink').hidden=finished(sel);if(!on)return;
   let h='';for(let i=0;i<6;i++){const w=r.g[i];
     h+=w?'<div'+(i===flipRow?' class="flip"':'')+'>'+rowHTML(w,pat(w,a))+'</div>':i===r.g.length?'<div class="now" id="nowRow">'+rowHTML(cur,null)+'</div>':'<div>'+rowHTML('',null)+'</div>'}
   $('#board').innerHTML=h;flipRow=-1;
@@ -382,7 +404,7 @@ function calendar(){if(!view)return;const[y,m]=view,first=new Date(y,m,1),days=n
   $('#grid').innerHTML=h;
   const done=Object.values(store).filter(r=>r.done),solved=done.filter(r=>r.score);
   $('#hist').textContent=done.length?done.length+' game'+(done.length>1?'s':'')+' played · '+solved.length+' solved'+(solved.length?' · average '+fmt(solved.reduce((t,r)=>t+r.score,0)/solved.length)+' guesses':''):'Days you play get your score here.'}
-function select(d){sel=d;cur='';msg('');const dt=parseD(d);view=[dt.getFullYear(),dt.getMonth()];save();calendar();
+function select(d){sel=d;cur='';msg('');$('#flash').hidden=true;const dt=parseD(d);view=[dt.getFullYear(),dt.getMonth()];save();calendar();
   const k=known(d);
   $('#dayTitle').innerHTML=(k?'Wordle '+k.id:d===TODAY?'Today':'Wordle')+'<small>'+longDate(d)+'</small>';
   $('#ansKnown').hidden=!k;$('#ansAsk').hidden=!!k;if(!k)$('#ans').value=rec(d).a||'';
@@ -467,6 +489,27 @@ $('#ans').addEventListener('input',()=>{const r=rec(sel);r.a=$('#ans').value;r.d
 $('#undo').addEventListener('click',()=>{const r=rec(sel);if(!r.g.length)return;r.g.pop();r.done=false;delete r.score;cur='';save();calendar();show()});
 $('#clr').addEventListener('click',()=>{const r=rec(sel);r.g=[];r.done=false;delete r.score;cur='';save();calendar();show()});
 $('#reveal').addEventListener('click',()=>{rec(sel).revealed=true;save();show()});
+// Autofill: the bookmark on nytimes.com opens this page with #import=DATE,ANSWER,GUESS1,GUESS2,…
+// Nothing saved is ever replaced without asking.
+function flash(t){const f=$('#flash');f.textContent=t;f.hidden=false}
+function takeImport(){const m=/^#import=(.*)$/.exec(location.hash);if(!m||!words.length)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  let parts;try{parts=decodeURIComponent(m[1]).toLowerCase().split(',')}catch(e){parts=[]}
+  const[d,a,...gs]=parts,five=w=>/^[a-z]{5}$/.test(w||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')||d<firstDay||d>TODAY||!five(a)||!gs.length||gs.length>6||!gs.every(five))return flash('That autofill link didn\'t look right, so nothing was changed.');
+  const k=known(d);if(k&&k.w!==a)return flash('That NYT game doesn\'t match the answer for '+longDate(d)+', so nothing was changed.');
+  const miss=[...gs,a].find(w=>!idx.has(w));if(miss)return flash(cap(miss)+' isn\'t in Afterword\'s word list yet, so nothing was changed. The list updates daily; try again tomorrow.');
+  if(gs[gs.length-1]!==a&&gs.length<6)return flash('That NYT game isn\'t finished, so nothing was changed.');
+  const r=store[d],same=!!r&&r.g.join()===gs.join()&&(!!k||r.a===a);
+  if(r&&r.g.length&&!same&&!confirm('You already have '+r.g.length+' guess'+(r.g.length>1?'es':'')+' saved for '+longDate(d)+': '+r.g.map(cap).join(', ')+'.\n\nReplace them with your NYT game: '+gs.map(cap).join(', ')+'?')){select(d);return flash('Kept your saved guesses for '+longDate(d)+'. Nothing was changed.')}
+  const R=rec(d);R.g=gs.slice();if(!k)R.a=a;R.done=true;R.score=gs[gs.length-1]===a?gs.length:0;cur='';save();
+  select(d);flash(same?'That game was already saved here.':'Filled in your '+gs.length+' guess'+(gs.length>1?'es':'')+' from the NYT for '+longDate(d)+'.')}
+const BM='javascript:'+$('#bmsrc').textContent.trim().replace('__URL__',/^(localhost|127\.0\.0\.1|niklz\.github\.io)(:|$)/.test(location.host)?location.origin+location.pathname:'https://niklz.github.io/afterword/');
+$('#bmLink').href=BM;
+$('#bmLink').addEventListener('click',e=>{e.preventDefault();$('#copyMsg').textContent='This button is for dragging to your bookmarks bar. On a phone, use Copy instead.'});
+$('#copyBm').addEventListener('click',async()=>{const t=$('#bmCode');t.value=BM;
+  try{await navigator.clipboard.writeText(BM);$('#copyMsg').textContent='Copied. Now follow the steps for your device below.'}
+  catch(e){t.hidden=false;t.focus();t.select();$('#copyMsg').textContent='Couldn\'t copy automatically: the code is selected below, so copy it from there.'}});
 function setHard(on){HARD=on;tot=HARD?totH:totN;$('#playHint').textContent='Replay your game on the board: type your guesses one at a time and watch each one reveal.'+(HARD?' Hard-mode rules apply.':'');
   try{localStorage.setItem('afterword.settings',JSON.stringify({hard:HARD}))}catch(e){}}
 $('#hard').addEventListener('change',()=>{setHard($('#hard').checked);cur='';msg('');runId++;show()});
@@ -492,7 +535,7 @@ $('#nextM').addEventListener('click',()=>{view=view[1]<11?[view[0],view[1]+1]:[v
   if(lastDay)$('#range').textContent='up to '+longDate(lastDay);
   if(!sel||sel>TODAY||sel<firstDay)sel=TODAY;
   worker=new Worker(URL.createObjectURL(new Blob([$('#wsrc').textContent],{type:'text/javascript'})));worker.onmessage=onMsg;
-  select(sel);
+  select(sel);takeImport();addEventListener('hashchange',takeImport);
   worker.postMessage({type:'init',words:words.join(''),answers:Int32Array.from(answers.map(w=>idx.get(w))),base:BASE});
 }catch(err){$('#status').textContent='Could not load the word lists ('+err.message+').'}})();
 }

@@ -11,6 +11,8 @@ Live at https://niklz.github.io/afterword/
 - **Daily answers** (`data/daily.txt`: date, puzzle number, answer) come from the New York Times puzzle archive, up to the day before the data was last refreshed. Today's answer is never bundled: you enter it yourself after you've played.
 - Hard mode (on by default) follows the NYT rule: greens stay in place and every revealed letter must be reused, as often as it was revealed. The setting is remembered in your browser.
 
+- **Autofill** (optional): a bookmark you tap on nytimes.com after a game reads the finished game the NYT page saved in your browser and opens Afterword with `#import=DATE,ANSWER,GUESS1,…`. Afterword checks the import against the known answer and the word list, and asks before replacing guesses already saved for that day. The setup steps are at the bottom of the page. It doesn't work with the NYT Games app.
+
 Your games are stored in your browser's local storage only.
 
 ## Data files
